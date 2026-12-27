@@ -12,7 +12,9 @@ A guide to permanent residence in Canada. It has:
 
 ## Open it
 
-Download the repository and open `index.html` in a browser. There is nothing to install.
+**https://extraordinaire1.github.io/canada-pr-guide/**
+
+To run your own copy, download the repository and open `index.html` in a browser. There is nothing to install.
 
 What you type in the calculator stays in your own browser. It is not sent anywhere.
 
