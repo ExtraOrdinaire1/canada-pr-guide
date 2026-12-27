@@ -1,4 +1,4 @@
-// All scoring and matching. No page code here, so it can be tested in Node.
+// Scores and rankings. Program rules are in check.js. No page code here, so it can be tested in Node.
 const CALC = (() => {
   const R = typeof RULES !== 'undefined' ? RULES : require('./data-rules.js');
   const D = typeof IRCC !== 'undefined' ? IRCC : require('./data-ircc.js').IRCC;
@@ -19,11 +19,12 @@ const CALC = (() => {
     return 0;
   }
 
+  // An empty record. Nothing is filled in for the person: blanks score 0 and the pages say what is missing.
   const DEFAULT = {
-    age: 25, partner: 'no', fam: 1, edu: 'two', studyProv: 'ON', studyLen: '2', pub: true, grad: '1', creds: '1',
-    permit: 'pgwp', live: 'ON', noc: '12200', canMonths: 8, forYears: 0,
-    offer: 'ON', jobMonths: 8, wage: 27, income: 32000, area: 'near', cert: false,
-    test: 'clb', r: 8, w: 7, l: 8, s: 8, fr: 0, sibling: false, relative: '', spEdu: 'none', spLang: 0, spCan: 0,
+    age: '', partner: 'no', fam: 1, edu: 'none', studyProv: '', studyLen: '0', pub: false, grad: '', creds: '1',
+    permit: 'none', live: '', noc: '', teer: '', canMonths: 0, forYears: 0,
+    offer: '', jobMonths: 0, wage: 0, income: 0, area: '', cert: false,
+    test: 'clb', r: 0, w: 0, l: 0, s: 0, fr: 0, sibling: false, relative: '', spEdu: 'none', spLang: 0, spCan: 0,
   };
   const ATL = ['NB', 'NS', 'PE', 'NL'];
   const eduRank = { none: 0, hs: 1, one: 2, two: 3, bach: 4, twoplus: 5, masters: 6, phd: 7 };
@@ -33,7 +34,7 @@ const CALC = (() => {
     health: n => n[0] === '3',
     care: n => n === '42202',
     tech: n => /^(20012|2122\d|2123\d|2131[01]|2222\d|22310)$/.test(n),
-    build: n => /^(70010|72\d{3}|73[0-4]\d{2}|75110)$/.test(n) && !/^(72404|7260\d|7330\d)$/.test(n),
+    build: n => /^(70010|7201[0-4]|72021|7210[2-6]|7220[01]|7230[0-2]|7231[01]|7232[01]|7240[0-2]|72406|7250[01]|7310[0-2]|7311[0-3]|73200|73400|73402|75110)$/.test(n), // clearly building work, not every trade
     farm: n => /^(8[0245]\d{3}|94140|94141|95106)$/.test(n),
     food: n => /^(6003[01]|6202[0124]|62200|6320[02]|6430[01]|64314|65200|65201|65210)$/.test(n),
     retail: n => /^(60020|62010|62101|64100|65100|65101|65102)$/.test(n),
@@ -67,7 +68,7 @@ const CALC = (() => {
   // Atlantic program. PEI endorses only health care, construction and manufacturing. The others accept more jobs but choose some first:
   // New Brunswick by time worked there and health, education and construction; Nova Scotia health care and trades; Newfoundland health care and rural jobs.
   const building = n => is.build(n) || JOBS.nsBuild.includes(n), healthJob = n => is.health(n) || n === '44101';
-  const aipNo = (k, n) => (k === 'NB' && ['14400', '60030', '62020', '94142'].includes(n)) || (k === 'NS' && n === '62020') || (k === 'PE' && !!n && !(healthJob(n) || building(n) || (n[0] === '9' && !/^921/.test(n))));
+  const aipNo = (k, n) => (k === 'NB' && ['14400', '60030', '62020', '94142'].includes(n)) || (k === 'NS' && n === '62020') || (k === 'PE' && !!n && !(healthJob(n) || building(n) || (is.trade(n) && !is.truck(n) && n[0] === '7') || (n[0] === '9' && !/^921/.test(n))));
   const nsFirst = n => is.health(n) || (is.trade(n) && !is.truck(n) && n[0] !== '6') || JOBS.nsBuild.includes(n);
   const aipSel = (k, n, months) => !n ? 2 : k === 'NB' ? (months >= 12 || healthJob(n) || building(n) || /^(4002[01]|412\d\d|4220[23]|43100)$/.test(n) ? 2 : 3) : k === 'NS' ? (nsFirst(n) ? 1 : months > 0 ? 2 : 3) : k === 'NL' ? (healthJob(n) ? 1 : n[0] === '6' ? 3 : 2) : 2;
   const aipWhy = { NB: 'New Brunswick chooses first by how long you have worked there, and health care, education and construction jobs. It is not approving new employers in 2026.', NS: 'Nova Scotia chooses health care and skilled trades first.', PE: 'PEI accepts only health care, construction and manufacturing jobs.', NL: 'Newfoundland and Labrador chooses health care and rural jobs first, and your permit needs 4 months left.' };
@@ -80,7 +81,7 @@ const CALC = (() => {
     p = { ...DEFAULT, ...p };
     const noc = String(p.noc || '').trim();
     const valid = /^\d{5}$/.test(noc);
-    const teer = valid ? Number(noc[1]) : p.teer !== undefined && p.teer !== '' ? Number(p.teer) : 3;
+    const teer = valid ? Number(noc[1]) : p.teer !== undefined && p.teer !== '' ? Number(p.teer) : 9; // 9: no job entered, so it earns nothing
     const en = [p.r, p.w, p.l, p.s].map((v, i) => toClb(p.test, i, v));
     const minEn = Math.min(...en), fr = Number(p.fr) || 0;
     const canMonths = Math.max(0, Number(p.canMonths) || 0), forYears = Math.max(0, Number(p.forYears) || 0);
@@ -100,7 +101,7 @@ const CALC = (() => {
     const d = derive(p), S = d.spouse, ageI = S ? 0 : 1;
     const AGE = { 18: [90, 99], 19: [95, 105], 30: [95, 105], 31: [90, 99], 32: [85, 94], 33: [80, 88], 34: [75, 83], 35: [70, 77], 36: [65, 72], 37: [60, 66], 38: [55, 61], 39: [50, 55], 40: [45, 50], 41: [35, 39], 42: [25, 28], 43: [15, 17], 44: [5, 6] };
     const age = d.age >= 20 && d.age <= 29 ? [100, 110][ageI] : (AGE[d.age] || [0, 0])[ageI];
-    const edu = { none: [0, 0], hs: [28, 30], one: [84, 90], two: [91, 98], bach: [112, 120], twoplus: [119, 128], masters: [126, 135], phd: [140, 150] }[d.edu][ageI];
+    const edu = { none: [0, 0], hs: [28, 30], one: [84, 90], two: [91, 98], bach: [112, 120], twoplus: [119, 128], masters: [126, 135], phd: [140, 150] }[d.edu || 'none'][ageI];
     const l1 = c => pick([[10, [32, 34]], [9, [29, 31]], [8, [22, 23]], [7, [16, 17]], [6, [8, 9]], [4, [6, 6]], [0, [0, 0]]], c)[ageI];
     const l2 = c => pick([[9, 6], [7, 3], [5, 1]], c);
     const fr = [d.fr, d.fr, d.fr, d.fr], tot = (a, f) => a.reduce((x, c) => x + f(c), 0);
@@ -116,7 +117,7 @@ const CALC = (() => {
     let sp = 0;
     if (S) {
       const sl = pick([[9, 5], [7, 3], [5, 1]], Number(d.spLang) || 0) * 4;
-      sp = { none: 0, hs: 2, one: 6, two: 7, bach: 8, twoplus: 9, masters: 10, phd: 10 }[d.spEdu] + sl + [0, 5, 7, 8, 9, 10][Math.min(5, Number(d.spCan) || 0)];
+      sp = { none: 0, hs: 2, one: 6, two: 7, bach: 8, twoplus: 9, masters: 10, phd: 10 }[d.spEdu || 'none'] + sl + [0, 5, 7, 8, 9, 10][Math.min(5, Number(d.spCan) || 0)];
     }
     const ps = d.er >= 2, hiEd = d.er >= 5;
     const langStep = low >= 9 ? 2 : low >= 7 ? 1 : 0, workStep = cy >= 2 ? 2 : cy;
@@ -139,7 +140,7 @@ const CALC = (() => {
     const l = (a) => a.reduce((x, c) => x + pick([[9, 6], [8, 5], [7, 4]], c), 0);
     const fr = [d.fr, d.fr, d.fr, d.fr], enFirst = l(d.en) >= l(fr);
     const language = Math.max(l(d.en), l(fr)) + ((enFirst ? d.fr : d.minEn) >= 5 ? 4 : 0);
-    const education = { none: 0, hs: 5, one: 15, two: 19, bach: 21, twoplus: 22, masters: 23, phd: 25 }[d.edu];
+    const education = { none: 0, hs: 5, one: 15, two: 19, bach: 21, twoplus: 22, masters: 23, phd: 25 }[d.edu || 'none'];
     const experience = pick([[6, 15], [4, 13], [2, 11], [1, 9]], d.skilledYears);
     const age = d.age < 18 ? 0 : d.age <= 35 ? 12 : Math.max(0, 47 - d.age);
     const job = d.offer && d.teer <= 3 ? 10 : 0;
@@ -165,7 +166,7 @@ const CALC = (() => {
         'official languages': d.minEn >= 6 && d.fr >= 6 ? 10 : d.best >= 6 ? 5 : 0,
         location: { core: 0, near: 5, other: 10, north: 15 }[d.area] || 0,
       };
-      const health = is.health(d.noc), low = d.teer >= 4, french = d.fr >= 7;
+      const health = is.health(d.noc), low = d.teer === 4 || d.teer === 5, french = d.fr >= 7;
       let cut = low ? 0 : 97, label = low ? 'no general draw for TEER 4–5 yet' : 'general draw, 1 Dec 2026';
       if (health) { cut = low ? 83 : 89; label = 'health care draw, 1 Dec 2026'; }
       if (french) { const f = low ? 75 : 92; if (!cut || f < cut) { cut = f; label = 'French-speaking draw, 1 Dec 2026'; } }
@@ -178,7 +179,7 @@ const CALC = (() => {
         education: cap({ none: 0, hs: 0, one: 5, two: 5, bach: 15, twoplus: 15, masters: 22, phd: 27 }[d.edu] + (d.studyProv === 'BC' ? 8 : d.studyProv ? 6 : 0) + (d.cert ? 5 : 0), 40),
         language: cap(pick([[9, 30], [8, 25], [7, 20], [6, 15], [5, 10], [4, 5]], d.best) + (d.minEn >= 4 && d.fr >= 4 ? 10 : 0), 40),
         wage: Math.max(0, Math.min(55, Math.floor(d.wage) - 15)),
-        location: d.area === 'core' ? 0 : cap((d.area === 'near' ? 5 : 15) + (d.studyProv === 'BC' && d.pub ? 10 : 0), 25),
+        location: !d.area || d.area === 'core' ? 0 : cap((d.area === 'near' ? 5 : 15) + (d.studyProv === 'BC' && d.pub ? 10 : 0), 25),
       };
       let cut = 123, label = 'Innovate draw, 10 Dec 2026';
       if (inList('bcCare', d.noc)) { cut = 72; label = 'health care draw, 17 Dec 2026'; }
@@ -232,7 +233,7 @@ const CALC = (() => {
         age: d.age >= 21 && d.age <= 45 ? 75 : ageT[d.age] || 0,
         work: cap([0, 40, 50, 60, 75][Math.min(y, 4)], 75) + (here && d.cert ? 100 : 0),
         education: { none: 0, hs: 0, one: 70, two: 100, bach: 110, twoplus: 115, masters: 125, phd: 125 }[d.edu],
-        'Manitoba connection': cap(adapt + (here && d.area !== 'core' ? 50 : 0), 500),
+        'Manitoba connection': cap(adapt + (here && d.area && d.area !== 'core' ? 50 : 0), 500),
         'ties to other provinces': (d.studyProv && d.studyProv !== 'MB' ? -100 : 0) + (d.live && d.live !== 'MB' && d.live !== 'XX' && d.canMonths >= 6 ? -100 : 0),
       };
       return { total: Math.max(0, sum(parts)), parts, max: 1000, cut: 816, label: 'lowest score, 22 Oct 2026' };
@@ -246,7 +247,7 @@ const CALC = (() => {
         age: d.age < 18 ? 0 : d.age <= 20 ? 40 : d.age <= 44 ? 50 : d.age <= 49 ? 30 : 10,
         'related work': y >= 5 ? 100 : y >= 4 ? 80 : y >= 3 ? 60 : y >= 2 ? 40 : m >= 12 ? 20 : m >= 6 ? 10 : 0,
         education: { none: 0, hs: 0, one: 20, two: 40, bach: 60, twoplus: 60, masters: 80, phd: 80 }[d.edu],
-        'job level': here ? (d.teer <= 1 ? 100 : d.teer <= 3 ? 60 : 30) : 0,
+        'job level': here ? (d.teer <= 1 ? 100 : d.teer <= 3 ? 60 : d.teer <= 5 ? 30 : 0) : 0,
         'skilled trade offer': here && inList('ntTrades', d.noc) ? 40 : 0,
         'outside Yellowknife': here && (d.area === 'other' || d.area === 'north') ? 50 : 0,
         'work in the NWT': [0, 50, 75, 100][Math.min(3, inNt)],
@@ -257,176 +258,6 @@ const CALC = (() => {
       return { total: sum(parts), parts, max: 845, cut: 314, label: 'lowest score, 18 Nov 2026' };
     },
   };
-
-  // Each route is a list of conditions. A hard miss closes the route, a soft miss is something the person can still get.
-  function match(p) {
-    const d = derive(p), out = [], scores = { crs: crs(p), fsw: fsw(p), ON: grids.ON(p), BC: grids.BC(p), AB: grids.AB(p), SK: grids.SK(p), MB: grids.MB(p), NT: grids.NT(p) };
-    const grad = d.permit === 'pgwp' || d.permit === 'study';
-    const at = x => d.offer === x, mo = x => at(x) ? d.jobMonths : 0;
-    const need = (ok, text, wait = 0) => ({ ok: !!ok, text, wait, hard: false });
-    const must = (ok, text) => ({ ok: !!ok, text, wait: 0, hard: true });
-    const offer = x => need(at(x), `A full-time job offer in ${R.prov[x].name}`);
-    const months = (x, n, text) => ({ ...need(mo(x) >= n, text || `${n} months in the job in ${R.prov[x].name} (you have ${mo(x)})`, n - mo(x)), there: true });
-    const clb = n => need(d.best >= n, `CLB ${n} in all four abilities (your lowest is ${d.best})`);
-    const school = (n, text) => need(d.er >= n, text);
-    const skilled = must(d.teer <= 3, 'This route needs a TEER 0–3 job');
-    const semi = must(d.teer >= 4, 'This route is for TEER 4–5 jobs');
-    const related = (n, text) => need(d.skilledMonths + (d.teer > 3 ? d.jobMonths : 0) >= n, text || `${n / 12} year${n > 12 ? 's' : ''} of related work experience`, n - d.skilledMonths - (d.teer > 3 ? d.jobMonths : 0));
-    const onPermit = need(d.permit !== 'none', 'A work permit, because you must be working there when you apply');
-    const pgwp = need(d.permit === 'pgwp', 'A post-graduation work permit');
-    const add = (id, name, prov, conds, o = {}) => {
-      const miss = conds.filter(c => !c.ok), hard = miss.filter(c => c.hard);
-      const status = hard.length ? 'no' : miss.length ? 'near' : 'yes';
-      const sc = o.score ? { value: o.score.total, cut: o.score.cut, max: o.score.max, label: o.score.label } : null;
-      if (sc && o.cut !== undefined) { sc.cut = o.cut; sc.label = o.label; }
-      out.push({ id, name, prov, status, miss: (hard.length ? hard : miss).map(c => c.text), wait: Math.max(0, ...miss.map(c => c.wait)), need: miss.length, local: miss.some(c => c.there), there: d.permit === 'none' && miss.some(c => c.there), note: o.note || '', score: sc, sel: o.sel || 2 });
-    };
-    const cecLang = d.teer <= 1 ? 7 : 5, C = scores.crs, ee = o => ({ score: { total: C.total, cut: o[0], max: 1200, label: o[1] }, ...o[2] });
-
-    // Federal routes
-    const cec = [skilled, need(d.canMonths >= 12, `12 months of skilled work in Canada within 3 years (you have ${d.canMonths})`, 12 - d.canMonths), clb(cecLang)];
-    const fswC = [skilled, need(d.skilledMonths >= 12, '1 continuous year of skilled work', 12 - d.skilledMonths), clb(7), school(1, 'A high school diploma or higher'), need(scores.fsw.total >= 67, `67 points on the federal grid (you have ${scores.fsw.total})`)];
-    add('cec', 'Canadian Experience Class', 'CA', cec, ee([R.cut.cec, `CEC round, ${R.cut.cecDate}`, { sel: 3, note: 'Full-time student work does not count. You must plan to live outside Quebec.' }]));
-    add('fsw', 'Federal Skilled Worker', 'CA', fswC, ee([0, '', { sel: 3, note: 'No recent round for this program alone. It opens the category and PNP rounds.' }]));
-    add('fst', 'Federal Skilled Trades', 'CA', [must(is.trade(d.noc) && !/^726/.test(d.noc), 'This route is for listed trades'), related(24, '2 years of trade experience in the last 5 years'), clb(5), need(d.offer || d.cert, 'A one-year job offer or a certificate of qualification')], ee([476, 'Trades round, 1 Oct 2026', { sel: 2 }]));
-    const inPool = cec.every(c => c.ok) || fswC.every(c => c.ok);
-    const poolC = need(inPool, 'Meet the Canadian Experience Class or Federal Skilled Worker rules first', Math.min(Math.max(0, 12 - d.canMonths), 12));
-    add('french', 'Express Entry: French speakers', 'CA', [need(d.fr >= 7, 'French at NCLC 7 in all four abilities'), poolC], ee([R.cut.french, `French round, ${R.cut.frenchDate}`, { sel: 2 }]));
-    for (const c of R.cats) if (c.codes.includes(d.noc)) {
-      const exp = c.cdn ? need(d.canMonths >= 12, '12 months in this job in Canada', 12 - d.canMonths) : related(12, '12 months in this job within 3 years');
-      add('cat-' + c.id, `Express Entry: ${c.name}`, 'CA', [exp, poolC], ee([c.cut, `${c.name} round, ${c.date}`, { sel: 2, note: c.id === 'edu' ? 'No education round was held in 2026.' : '' }]));
-    }
-    add('spouse', 'Spouse or partner sponsorship', 'CA', [must(d.partner === 'cit', 'Your partner must be a citizen or permanent resident')], { sel: 1, note: 'No points and no job needed.' });
-
-    // Atlantic, rural and French-speaking community programs
-    const atl = ATL.includes(d.offer) ? d.offer : ATL.includes(d.studyProv) ? d.studyProv : '';
-    const aipOpen = ATL.filter(k => !aipNo(k, d.noc)), aipBest = ATL.includes(d.offer) ? aipSel(d.offer, d.noc, d.jobMonths) : Math.min(3, ...aipOpen.map(k => aipSel(k, d.noc, 0)));
-    const waiver = ATL.includes(d.studyProv) && d.len >= 2 && d.pub && d.gradYears <= 2;
-    add('aip', 'Atlantic Immigration Program', 'ATL', [must(d.teer <= 4, 'TEER 5 jobs are not accepted'), must(!aipNo(d.offer, d.noc), 'This province is not endorsing your job at present'), need(!!ATL.includes(d.offer), 'A job offer from a designated employer in an Atlantic province'),
-      need(waiver || d.skilledMonths + (d.teer > 3 ? d.jobMonths : 0) >= 12, '1 year (1,560 hours) of paid work in the last 5 years. Work in any province counts', 12 - d.skilledMonths - (d.teer > 3 ? d.jobMonths : 0)),
-      clb(d.teer <= 3 ? 5 : 4), school(d.teer <= 1 ? 2 : 1, d.teer <= 1 ? 'A post-secondary credential of 1 year or more' : 'A high school diploma')],
-      { sel: aipBest, note: (waiver ? 'Your Atlantic diploma waives the work rule if the program was 2 years or longer and you lived there 16 of the 24 months before graduating. ' : 'Work you did outside Atlantic Canada counts. ') + (ATL.includes(d.offer) ? aipWhy[d.offer] : 'Each province chooses who to support, so check which ones pick your job before you apply for work there.') + ' IRCC takes about 25 months.' });
-    add('rcip', 'Rural Community Immigration Program', 'RUR', [need(false, 'A job offer from a designated employer in one of 14 communities, plus the community’s recommendation'), related(12, '1 year of related work in 3 years. Graduates of a school in the community can skip this'), clb(d.teer <= 1 ? 6 : d.teer <= 3 ? 5 : 4), school(1, 'A high school diploma')], { sel: 2, note: 'Opens 1 January 2027. Accepts every TEER level.' });
-    add('fcip', 'Francophone Community Immigration Pilot', 'RUR', [must(d.fr >= 4, 'You need French'), need(false, 'A job offer from a designated employer in one of 6 communities, plus a recommendation'), need(d.fr >= 5, 'French at NCLC 5')], { sel: 2 });
-
-    // New Brunswick
-    const nbFood = must(!NB_FOOD.includes(d.noc), 'Hotel and restaurant jobs are not accepted'), nbJob = must(!NB_NEVER.includes(d.noc), 'New Brunswick is not inviting people in this job');
-    add('nb-exp', 'NB Skilled Worker: NB Experience', 'NB', [nbFood, nbJob, offer('NB'), months('NB', 6), clb(4), school(1, 'A high school diploma'), must(d.age >= 19, 'You must be 19 or older')], { sel: 1, note: 'The rules do not mention where you studied. Confirm your permit is accepted.' });
-    add('nb-grad', 'NB Skilled Worker: NB Graduates', 'NB', [must(d.studyProv === 'NB', 'Only for graduates of New Brunswick schools'), nbFood, nbJob, offer('NB'), need(d.live === 'NB', '6 months living in New Brunswick', 6), clb(4)], { sel: 1 });
-    add('nb-ee', 'NB Express Entry: Employment in NB', 'NB', [skilled, nbFood, nbJob, offer('NB'), months('NB', 12), clb(7), must(d.age >= 19 && d.age <= 55, 'Age must be 19 to 55')], { sel: 1, note: 'Also needs 67 of 100 on New Brunswick’s grid.' });
-    if (d.fr >= 4) add('nb-fr', 'NB Strategic Initiative for French speakers', 'NB', [need(d.fr >= 5, 'French at NCLC 5'), offer('NB'), need(d.live === 'NB' && d.jobMonths >= 12, '12 months living in New Brunswick', d.live === 'NB' ? 12 - d.jobMonths : 12), school(1, 'A high school diploma')], { sel: 1, note: 'Graduates of Université de Moncton or CCNB need 6 months, not 12.' });
-    // Nova Scotia
-    const teer5 = must(!(grad && d.teer === 5), 'TEER 5 work on a PGWP is not accepted'), nsTop = nsFirst(d.noc);
-    add('ns-sw', 'NS Skilled Worker', 'NS', [must(!is.food(d.noc), 'Hotel and restaurant employers are paused'), teer5, offer('NS'), d.teer <= 3 ? related(12) : months('NS', 6), clb(d.teer <= 3 ? 5 : 4), school(1, 'A high school diploma'), must(d.age >= 21 && d.age <= 55, 'Age must be 21 to 55')], { sel: nsTop ? 1 : d.teer === 5 || (d.noc && !at('NS')) ? 3 : 2, note: (d.teer <= 3 ? 'Your year of work can be from any province. ' : '') + (nsTop ? 'Your job is in a group Nova Scotia chooses first.' : 'Health care and skilled trades are chosen first, so other jobs can wait a long time.') });
-    if (inList('nsBuild', d.noc)) add('ns-build', 'NS Skilled Worker: Construction', 'NS', [offer('NS'), related(12), clb(d.teer <= 3 ? 5 : 4), must(d.age >= 21 && d.age <= 55, 'Age must be 21 to 55')], { sel: 1, note: 'The employer must be a construction company. Trade training can replace high school.' });
-    if (is.doctor(d.noc)) add('ns-doc', 'Nova Scotia Physicians', 'NS', [need(at('NS'), 'A signed approved opportunity from Nova Scotia Health or the IWK')], { sel: 1 });
-    add('ns-grad', 'NS Graduate', 'NS', [must(d.studyProv === 'NS', 'Only for Nova Scotia graduates'), must(['32102', '32124', '33102', '42202'].includes(d.noc), 'Open to four health and childcare jobs only'), offer('NS')], { sel: 1 });
-    add('ns-ee', 'Nova Scotia Express Entry', 'NS', [skilled, must(d.noc !== '62020', 'Paused for food service supervisors'), must(!grad || d.studyProv === 'NS', 'PGWP work counts only if you studied in Nova Scotia'), months('NS', 12), clb(cecLang), must(d.age >= 21 && d.age <= 55, 'Age must be 21 to 55')], { sel: 2 });
-    // Prince Edward Island
-    const peTop = is.health(d.noc) || (is.trade(d.noc) && !is.truck(d.noc)) || is.care(d.noc) || d.noc[0] === '9', peLow = d.noc[0] === '6';
-    add('pe-grad', 'PEI International Graduate', 'PE', [must(d.studyProv === 'PE', 'Only for PEI graduates'), pgwp, offer('PE')], { sel: 1, note: 'Needs a publicly funded PEI school.' });
-    add('pe-sw', 'PEI Skilled Worker', 'PE', [skilled, { ...need(at('PE') && d.jobMonths > 0, 'A job you have already started with a PEI employer'), there: true }], { sel: d.studyProv === 'PE' || (peTop && !d.studyProv) ? 2 : 3, note: (peLow ? 'Sales and service workers may not be invited at present. ' : 'Island graduates and priority sectors are chosen first. ') + 'Also needs 50 points on PEI’s own grid. One guide says 2 years of work in the last 5 is needed, so confirm with PEI.' });
-    add('pe-cw', 'PEI Critical Worker', 'PE', [semi, offer('PE'), months('PE', 6)], { sel: peLow ? 3 : 2, note: peLow ? 'Sales and service workers may not be invited at present.' : 'Island graduates and priority sectors are chosen first.' });
-    // Newfoundland and Labrador
-    add('nl-grad', 'NL International Graduate', 'NL', [must(grad, 'For people with a post-graduation work permit'), pgwp, must(d.teer <= 4, 'TEER 5 jobs are not accepted'), offer('NL'), d.studyProv === 'NL' ? need(true, '') : months('NL', 12, `1 year of work in Newfoundland and Labrador, in a job directly related to your studies (you have ${mo('NL')} months)`), d.teer === 4 ? clb(4) : need(true, '')], { sel: 1, note: 'Your permit needs at least 4 months left.' + (d.teer === 4 ? ' TEER 4 jobs must be in demand.' : '') });
-    const nlSel = healthJob(d.noc) ? 1 : d.noc[0] === '6' ? 3 : 2, nlNote = 'Health care and rural jobs come first. Sales and service jobs near St. John’s can rank low. ';
-    add('nl-sw', 'NL Skilled Worker', 'NL', [must(!grad, 'Not open to PGWP holders, who use International Graduate'), offer('NL'), need(d.permit !== 'none', 'An employer with an approved Job Vacancy Assessment'), d.teer >= 4 ? clb(4) : need(true, '')], { sel: nlSel, note: nlNote });
-    add('nl-ee', 'NL Express Entry Skilled Worker', 'NL', [skilled, offer('NL'), school(2, 'A post-secondary credential'), poolC], { sel: nlSel, note: 'PGWP holders can use this one, and no Newfoundland work is needed first. Also needs 67 points on the province’s grid. ' + nlNote });
-    // Ontario
-    const truck = is.truck(d.noc), onGrad = d.studyProv === 'ON' && d.len >= 2 && d.gradYears <= 3 && !truck, onN = onGrad ? 3 : 6;
-    const onOk = d.cert || d.skilledMonths >= 24 || mo('ON') >= onN;
-    add('on-03', 'Ontario Workforce Priority: TEER 0–3', 'ON', [skilled, offer('ON'), need(onOk, `${onN} months in the job in Ontario (you have ${mo('ON')}), or 2 years in the occupation`, onN - mo('ON')), onGrad ? need(true, '') : clb(6), school(2, 'A post-secondary credential of 1 year or more')], { sel: 3, score: scores.ON, note: 'Everyone invited so far had at least 12 months with the employer.' });
-    add('on-45', 'Ontario Workforce Priority: TEER 4–5', 'ON', [semi, offer('ON'), months('ON', 9), clb(4), school(1, 'A high school diploma')], { sel: 3, score: scores.ON, note: 'Only home support workers (NOC 44101) and French speakers have been drawn.' });
-    if (is.doctor(d.noc)) add('on-doc', 'Ontario self-employed physicians', 'ON', [need(d.cert, 'OHIP billing rights and a CPSO certificate')], { sel: 3, score: scores.ON, note: 'No job offer needed.' });
-    // Manitoba
-    const mbN = d.studyProv && d.studyProv !== 'MB' ? 12 : 6;
-    add('mb-sw', 'Skilled Worker in Manitoba', 'MB', [offer('MB'), months('MB', mbN), clb(4)], { sel: 2, score: scores.MB, note: mbN === 12 ? 'You need 12 months, not 6, because you studied in another province.' : '' });
-    add('mb-career', 'Manitoba Career Employment Pathway', 'MB', [must(d.studyProv === 'MB', 'Only for Manitoba graduates'), must(d.gradYears <= 3, 'You must have graduated within 3 years'), offer('MB'), clb(7)], { sel: d.teer <= 3 && !is.food(d.noc) && !is.retail(d.noc) ? 1 : 3, note: 'The job must be on Manitoba’s in-demand list.' });
-    add('mb-intern', 'Manitoba Graduate Internship Pathway', 'MB', [must(d.studyProv === 'MB' && d.er >= 6, 'Only for Manitoba master’s and PhD graduates'), need(false, 'A completed Mitacs internship in Manitoba')], { sel: 1, note: 'No job offer needed.' });
-    add('mb-over', 'Manitoba Skilled Worker Overseas', 'MB', [must(d.relative === 'MB', 'You need a close relative or another Manitoba connection'), related(6, '6 months of full-time work in 5 years'), clb(4)], { sel: 2, note: 'No job offer needed.' });
-    // Saskatchewan
-    const sk60 = need(scores.SK.total >= 60, `60 points on the Saskatchewan grid (you have ${scores.SK.total})`), skOffer60 = need(scores.SK.total + (at('SK') ? 0 : 30) >= 60, '60 points on the Saskatchewan grid');
-    const capped = is.food(d.noc) || is.retail(d.noc) || truck, health3 = d.noc[0] === '3';
-    const skNote = (capped ? 'Your job type is capped. The employer must apply in a set intake (12–13 January 2027) and you need 6 months or less left on your permit. ' : '') + (inList('skOfferLimit', d.noc) ? 'Saskatchewan limits this job. Check the restricted list first. ' : '');
-    const skJob = must(!inList('skOfferNo', d.noc), 'Saskatchewan does not accept this job'), skIn = must(!capped || d.permit !== 'none', 'Food, hotel, retail and trucking workers must already work in Saskatchewan'), skSel = capped ? 3 : 1;
-    add('sk-stu', 'Saskatchewan Students', 'SK', [must(d.studyProv === 'SK', 'Only for Saskatchewan graduates'), skilled, skJob, offer('SK'), months('SK', 6, `780 hours of paid work in your field in Saskatchewan (about 6 months, you have ${mo('SK')})`)], { sel: skSel, note: skNote });
-    const openPermit = grad || d.permit === 'open';
-    add('sk-offer', 'Saskatchewan Employment Offer', 'SK', [skilled, must(!health3, 'Health workers must use the Health pathway'), must(!truck, 'Truck drivers must use Existing Work Permit'), skJob, skIn, offer('SK'), related(12), openPermit ? months('SK', 6, `6 months with the Saskatchewan employer, because you hold an open permit (you have ${mo('SK')})`) : need(true, ''), clb(4), skOffer60], { sel: skSel, score: at('SK') ? scores.SK : null, note: skNote });
-    const noPg = must(!grad, 'Not open to post-graduation work permit holders');
-    add('sk-demand', 'Saskatchewan Occupations In-Demand', 'SK', [noPg, skilled, must(!inList('skPoolNo', d.noc), 'This job is on the Excluded Occupation List'), related(12), clb(4), school(2, 'A post-secondary credential of 1 year or more'), sk60], { sel: 3, note: 'No job offer needed, but the province says no draws are scheduled.' });
-    add('sk-work', 'Saskatchewan Existing Work Permit', 'SK', [must(d.permit === 'work', 'For employer-specific work permits only'), must(!health3 && d.noc !== '44101', 'Health workers must use the Health pathway'), skJob, offer('SK'), months('SK', 6, `780 hours with the employer (you have ${mo('SK')} months)`), d.teer >= 4 ? clb(4) : need(true, '')], { sel: skSel, note: skNote + (d.teer >= 4 ? 'TEER 4–5 needs an LMIA, Ukraine or Francophone Mobility permit.' : '') });
-    const sector = n => need(mo('SK') >= 6 || d.skilledMonths + (d.teer > 3 ? d.jobMonths : 0) >= 12, `6 months with the employer or 1 year of related work in ${n} years`, Math.min(6 - mo('SK'), 12 - d.skilledMonths));
-    if (inList('skHealth', d.noc)) add('sk-health', 'Saskatchewan Health Talent Pathway', 'SK', [offer('SK'), sector(5), clb(5), ['33101', '33102', '33103', '33109', '44101'].includes(d.noc) ? school(2, 'A related program of 1 year (with 2 years of work) or any 2-year program') : school(3, 'A related 2-year diploma or degree')], { sel: 1, note: skNote });
-    if (inList('skFarm', d.noc)) add('sk-farm', 'Saskatchewan Agriculture Talent Pathway', 'SK', [offer('SK'), sector(3), clb(4), school(1, 'A high school diploma')], { sel: 1 });
-    if (inList('skTech', d.noc)) add('sk-tech', 'Saskatchewan Tech Talent Pathway', 'SK', [offer('SK'), sector(5), clb(5), school(3, 'A related 2-year diploma or degree')], { sel: 1 });
-    // Alberta
-    const abLang = clb(d.noc === '33102' ? 7 : d.teer <= 3 ? 5 : 4), abFull = 'No 2026 spaces are left. New ones are expected in early 2027.';
-    const abWork = grad ? months('AB', 6, `6 months in a job in Alberta related to your studies (you have ${mo('AB')})`) : need(mo('AB') >= 12 || d.skilledMonths + (d.teer > 3 ? d.jobMonths : 0) >= 24, `12 months in the job in Alberta (you have ${mo('AB')}), or 24 months in the same job anywhere in the last 30`, 12 - mo('AB'));
-    add('ab-opp', 'Alberta Opportunity', 'AB', [must(!grad || (d.studyProv === 'AB' && d.pub), 'A post-graduation work permit counts only from an Alberta public institution'), must(d.permit !== 'open', 'Most open work permits, such as spousal permits, are not accepted'), must(!inList('abNo', d.noc), 'This job is on Alberta’s ineligible list'), { ...need(at('AB'), 'To be working full-time in Alberta when you apply'), there: true }, onPermit, abWork, abLang, school(1, 'A high school diploma')], { sel: 2, score: scores.AB, note: abFull + (d.noc === '42202' ? ' Early childhood educators need Level 2 or 3 certification.' : '') });
-    add('ab-rural', 'Alberta Rural Renewal', 'AB', [must(!inList('abRuralNo', d.noc), 'This job is on Alberta’s ineligible list'), need(at('AB') && d.area !== 'core' && d.area !== 'near', 'A job offer and endorsement from a designated Alberta community'), need(d.skilledMonths + (d.teer > 3 ? d.jobMonths : 0) >= 12, '12 months of related work in 18 months', 12 - d.skilledMonths - (d.teer > 3 ? d.jobMonths : 0)), { ...need(d.live === 'AB' || d.teer <= 3, 'Live and work in Alberta first, because TEER 4–5 workers elsewhere are not accepted', 6), there: true }, abLang, school(1, 'A high school diploma')], { sel: 2, score: scores.AB, cut: 52, label: 'Rural Renewal draw, 16 Dec 2026', note: abFull });
-    const abSector = is.build(d.noc) || is.farm(d.noc) || is.air(d.noc), abNoEE = must(!inList('abNo', d.noc), 'This job is on Alberta’s ineligible list'), crs300 = need(C.total >= 300, `A CRS score of 300 (you have ${C.total})`);
-    const abEE = { sel: 2, score: scores.AB, cut: 58, label: 'Priority sector draw, 17 Dec 2026', note: abFull };
-    if (is.tech(d.noc)) add('ab-tech', 'Alberta Accelerated Tech Pathway', 'AB', [need(at('AB'), 'A job with an Alberta tech company'), poolC, crs300], { ...abEE, label: 'priority sector draw, 17 Dec 2026' });
-    else if (['40040', '41310', '42100'].includes(d.noc)) add('ab-police', 'Alberta Law Enforcement Pathway', 'AB', [need(at('AB'), 'A job offer from an Alberta police service'), poolC, crs300], { sel: 1, note: abFull });
-    else add('ab-ee', 'Alberta Express Entry', 'AB', [skilled, must(abSector, 'Draws cover construction, farming and aviation jobs only'), abNoEE, poolC, crs300], abEE);
-    if (inList('abHealth', d.noc)) add('ab-health', 'Alberta Dedicated Health Care Pathway', 'AB', [offer('AB'), need(d.cert, 'Proof from the Alberta regulator that you can be licensed'), clb(5)], { sel: 1, note: abFull });
-    if (inList('abTour', d.noc)) add('ab-tour', 'Alberta Tourism and Hospitality', 'AB', [must(d.permit === 'work', 'Only for people on an LMIA-based work permit'), need(at('AB'), 'A job with one approved Alberta tourism employer'), months('AB', 6), clb(4), school(1, 'A high school diploma')], { sel: 2, note: abFull });
-    // British Columbia
-    const bc = grids.BC(p), bcNote = bc.wageRoute ? 'Your wage meets the $47 an hour route used on 10 December.' : '';
-    add('bc-sw', 'BC Skilled Worker', 'BC', [skilled, must(!inList('bcNo', d.noc), 'BC does not accept this job in any worker stream'), offer('BC'), related(24), clb(4)], { sel: 3, score: scores.BC, note: bcNote });
-    if (d.noc[0] === '3' || ['41300', '41301', '42201'].includes(d.noc)) add('bc-health', 'BC Health Authority', 'BC', [need(at('BC'), 'An open-ended job with a BC public health authority, which must agree to support you'), clb(4)], { sel: 1, note: 'No points and no draw. You apply directly.' + (d.noc === '33102' ? ' Care aides must be on the BC registry.' : '') });
-    // Territories
-    add('yt-sw', 'Yukon Skilled Worker', 'YT', [skilled, need(at('YT'), 'A Yukon employer who applies for you'), related(12)], { sel: healthJob(d.noc) || mo('YT') >= 12 ? 2 : 3, note: 'Health care workers and people with a year in Yukon come first. Two intake windows a year. 2027 dates are not announced.' });
-    add('yt-ci', 'Yukon Critical Impact Worker', 'YT', [semi, need(at('YT'), 'A Yukon employer who applies for you'), months('YT', 6, '6 months of work in the job. Sources disagree on whether it must be in Yukon, so plan to do it there'), clb(4)], { sel: 2, note: 'Two intake windows a year. 2027 dates are not announced.' });
-    add('nt-sw', 'NWT Employer Driven: Skilled Worker', 'NT', [skilled, offer('NT'), onPermit, related(12)], { sel: 1, score: scores.NT, note: 'Next draw 20 January 2027.' });
-    add('nt-el', 'NWT Employer Driven: Entry Level', 'NT', [semi, offer('NT'), months('NT', 12)], { sel: 1, score: scores.NT, note: 'Next draw 20 January 2027.' });
-    if (d.fr >= 4) add('nt-fr', 'NWT Francophone Stream', 'NT', [offer('NT'), need(d.minEn >= 4, 'Test results in both French and English')], { sel: 1, note: 'First come, first served. No draw.' });
-    // Quebec
-    add(d.teer <= 2 ? 'qc-1' : 'qc-2', 'Quebec Skilled Worker Selection (PSTQ)', 'QC', [must(d.fr >= 4, 'French is essential'), need(d.fr >= (d.teer <= 2 ? 7 : 5), `Spoken French at level ${d.teer <= 2 ? 7 : 5}`), related(d.teer <= 2 ? 12 : 24), { ...need(d.teer <= 2 || (d.live === 'QC' && d.jobMonths + d.canMonths >= 12), '1 year of work in Quebec', 12), there: true }], { sel: 2, note: 'By invitation in Arrima.' });
-
-    const rank = { yes: 0, near: 1, no: 2 };
-    out.sort((a, b) => rank[a.status] - rank[b.status] || (a.wait + (a.sel - 1) * 6) - (b.wait + (b.sel - 1) * 6) || a.need - b.need);
-    return { list: out, scores, d };
-  }
-
-  // Student planner: a new graduate with a PGWP, no job yet, choosing where to work.
-  const FIELDS = {
-    office: ['Bookkeeping or office admin', '12200', 27], business: ['Logistics, buying or finance', '12102', 31], tech: ['Software or IT', '21232', 42], nurse: ['Nursing or medical', '32101', 33],
-    aide: ['Personal support or nurse aide', '33102', 24], child: ['Early childhood education', '42202', 25], trades: ['Skilled trades', '72200', 34],
-    cook: ['Cook or restaurant', '63200', 19], retail: ['Retail or customer service', '64100', 18], truck: ['Truck driving', '73300', 27], farm: ['Farm or food processing', '85100', 20],
-  };
-  const LEVELS = { one: ['1-year certificate', 'one', '1'], two: ['2-year diploma', 'two', '2'], bach: ['Bachelor’s degree', 'bach', '3'], masters: ['Master’s degree', 'masters', 'm'], phd: ['PhD', 'phd', 'm'] };
-  // Months of work needed, plus 6 if selection is competitive or 12 if the likely score is under the last cut-off.
-  const byEffort = (a, b) => a.effort - b.effort || a.sel - b.sel || a.need - b.need;
-  function effort(x, base, teer) {
-    const y = { ...x };
-    if (x.score && grids[x.prov]) {
-      // Score on the first day the person can apply, or after 12 months if that is still too low.
-      const cut = x.score.cut, had = base.offer === x.prov ? Number(base.jobMonths) || 0 : 0;
-      const at = m => grids[x.prov]({ ...base, offer: x.prov, live: x.prov, jobMonths: had + m, canMonths: teer <= 3 ? Math.max(had + m, Number(base.canMonths) || 0) : 0, area: base.offer === x.prov ? base.area : 'other' });
-      let t = x.wait, g = at(t);
-      if (!cut || g.total < cut) { t = Math.max(12, x.wait); g = at(t); }
-      y.proj = { value: g.total, cut, max: g.max, months: t };
-      y.sel = !cut || g.total < cut ? (g.wageRoute ? 2 : 3) : g.total >= cut + g.max * .05 ? 1 : 2;
-    } else if (x.score && x.prov === 'CA') {
-      const t = Math.max(12, x.wait), g = crs({ ...base, offer: 'ON', jobMonths: t, canMonths: teer <= 3 ? t : 0 });
-      y.proj = { value: g.total, cut: x.score.cut, max: 1200, months: t };
-      y.sel = x.score.cut && g.total >= x.score.cut ? 2 : 3;
-    }
-    y.effort = (y.proj && y.sel < 3 ? y.proj.months : y.wait) + (y.sel - 1) * 6 + (y.there ? 6 : 0);
-    return y;
-  }
-  function plan(st) {
-    const f = FIELDS[st.field], l = LEVELS[st.level], c = Number(st.clb);
-    const base = { ...DEFAULT, age: 24, partner: 'no', edu: l[1], studyProv: st.prov, studyLen: l[2], pub: true, grad: '1', creds: '1', permit: 'pgwp', live: st.prov, noc: f[1], canMonths: 0, forYears: 0, offer: '', jobMonths: 0, wage: f[2], income: f[2] * 2080, cert: false, test: 'clb', r: c, w: c, l: c, s: c, fr: st.fr ? 7 : 0, relative: '', sibling: false };
-    const m = match(base), teer = Number(f[1][1]);
-    const list = m.list.filter(x => x.status !== 'no' && !['spouse', 'fsw'].includes(x.id) && (st.fr || x.id !== 'french')).map(x => {
-      const y = effort(x, base, teer);
-      y.stay = x.prov === st.prov || (x.prov === 'ATL' && ATL.includes(st.prov));
-      return y;
-    }).sort(byEffort);
-    return { stay: list.filter(x => x.stay), move: list.filter(x => !x.stay && x.prov !== 'CA'), fed: list.filter(x => x.prov === 'CA'), closed: m.list.filter(x => x.status === 'no' && x.prov !== 'CA') };
-  }
 
   // What a single change would add to the CRS score.
   function advise(p) {
@@ -534,105 +365,6 @@ const CALC = (() => {
     }
     return { teer: null, jobs: out.sort((a, b) => b.pts - a.pts || a.code.localeCompare(b.code)).slice(0, 12) };
   }
-  const WAGE = [48, 42, 30, 25, 21, 18];
-  function teerRank(o) {
-    const noc = /^\d{5}$/.test(o.noc || '') ? o.noc : '', teer = noc ? Number(noc[1]) : Number(o.teer), exp = Number(o.exp), inCanada = o.sit !== 'abroad', c = Number(o.clb) || 7, pg = o.sit === 'pgwp';
-    const wage = Number(o.wage) || WAGE[teer];
-    const base = { ...DEFAULT, age: 30, partner: 'no', edu: teer <= 1 ? 'bach' : teer <= 3 || pg ? 'two' : 'hs', studyProv: pg ? o.study : '', studyLen: pg ? (teer <= 1 ? '3' : '2') : '0', pub: true, grad: '1', creds: '1',
-      permit: { work: 'work', pgwp: 'pgwp', open: 'open', abroad: 'none' }[o.sit], live: inCanada ? (pg ? o.study : '') : 'XX', noc, teer, canMonths: inCanada && teer <= 3 ? exp * 12 : 0, forYears: inCanada && teer <= 3 ? 0 : exp,
-      offer: '', jobMonths: 0, wage, income: wage * 2080, area: 'other', cert: false, test: 'clb', r: c, w: c, l: c, s: c, fr: o.fr ? 7 : 0, sibling: false, relative: '' };
-    const list = match(base).list, aip = list.find(x => x.id === 'aip');
-    const rows = ranked.map(k => {
-      const routes = list.filter(x => x.prov === k && x.status !== 'no').map(x => effort(x, base, teer));
-      if (ATL.includes(k) && aip.status !== 'no' && !aipNo(k, noc) && !(k === 'NB' && !inCanada)) routes.push({ ...effort({ ...aip, sel: aipSel(k, noc, 0), note: (aip.note.startsWith('Work') ? 'Work you did outside Atlantic Canada counts. ' : '') + aipWhy[k] }, base, teer), prov: k });
-      if (G.RCIP[k]) routes.push({ id: 'rcip', name: 'Rural Community Immigration Program', prov: k, status: 'near', wait: exp >= 1 ? 0 : 12, sel: 3, need: 2, effort: (exp >= 1 ? 0 : 12) + 25, miss: [`A job with a designated employer in ${G.RCIP[k]}`], note: 'Opens 1 January 2027. Each community sets its own priority jobs.' });
-      routes.sort(byEffort);
-      const closed = list.filter(x => x.prov === k && x.status === 'no').map(x => ({ name: x.name, id: x.id, why: x.miss[0] }));
-      const own = routes.filter(x => x.id !== 'rcip'), best = routes[0], v = parts(k);
-      const ease = best ? Math.max(0, 100 - best.effort * 100 / 36) : 0, choice = Math.min(3, own.length) / 3 * 100;
-      return { k, routes, closed, best, onlyRural: !own.length && routes.length > 0, score: best ? ease * .55 + choice * .15 + v.size * .15 + v.rate * .15 : 0, ease };
-    });
-    rows.sort((a, b) => b.score - a.score);
-    return { rows, teer, noc, base, qc: list.find(x => x.prov === 'QC') };
-  }
-
-  // Start-here planner: a short set of plain answers turned into one plan and its backups.
-  const ENG = { 0: 5, 4: 4, 5: 5, 6: 6, 7: 7, 9: 9 };
-  function myPlan(w) {
-    const noc = /^\d{5}$/.test(w.noc || '') ? w.noc : '', teer = noc ? Number(noc[1]) : Number(w.teer), inCanada = w.where !== 'abroad', months = Number(w.exp) || 0, c = ENG[w.clb] || 5;
-    const studied = ['pgwp', 'study'].includes(w.where), working = inCanada && w.where !== 'study' && months > 0 && !!w.prov && w.prov !== 'NU';
-    const p = { ...DEFAULT, age: Number(w.age) || 28, partner: w.tie === 'spouse' ? 'cit' : 'no', edu: w.edu || (teer <= 1 ? 'bach' : teer <= 3 || studied ? 'two' : 'hs'), studyProv: studied ? w.study : '', studyLen: studied ? '2' : '0', pub: true, grad: '1', creds: '1',
-      permit: { work: 'work', pgwp: 'pgwp', study: 'study', open: 'open', abroad: 'none' }[w.where], live: inCanada ? w.prov : 'XX', noc, teer, offer: working ? w.prov : '', jobMonths: working ? months : 0,
-      canMonths: working && teer <= 3 ? months : 0, forYears: working ? 0 : Math.floor(months / 12), wage: WAGE[teer], income: working ? WAGE[teer] * 2080 * Math.min(1, months / 12) : 0, area: 'other', cert: false, test: 'clb', r: c, w: c, l: c, s: c, fr: Number(w.fr) || 0, sibling: false, relative: w.tie === 'mb' ? 'MB' : '' };
-    const m = match(p), stayOnly = w.move === 'no' && inCanada, here = inCanada ? w.prov : '';
-    const near = x => !here || x.prov === here || x.prov === 'CA' || (x.prov === 'ATL' && ATL.includes(here));
-    const routes = m.list.filter(x => x.status !== 'no' && !['fsw', 'fst'].includes(x.id) && !x.id.startsWith('cat-') && (x.id !== 'fcip' || p.fr >= 5) && (x.id !== 'french' || p.fr >= 7)).map(x => {
-      const y = effort(x, p, teer); y.here = here && near(y) && y.prov !== 'CA';
-      if (x.id === 'rcip' || x.id === 'fcip') { y.sel = 3; y.effort += 19; }
-      if (here && !y.here && y.prov !== 'CA') y.effort += 3; // moving has a cost of its own
-      return y;
-    }).filter(x => !stayOnly || near(x)).sort(byEffort);
-    const fed = m.list.find(x => x.id === 'cec'), sure = routes.filter(x => x.prov !== 'CA' || x.sel < 3);
-    const best = m.list.find(x => x.id === 'spouse' && x.status === 'yes') || sure[0] || routes[0] || null;
-    const seen = new Set(best ? [best.prov] : []), back = [];
-    for (const x of sure) if (best && x.id !== best.id && !seen.has(x.prov) && back.length < 3) { seen.add(x.prov); back.push(x); }
-    return { p, teer, best, back, routes, crs: m.scores.crs.total, fed, here };
-  }
-
-  // Permit planner: put real dates on each route and compare them with the day the permit ends. All dates are whole days (UTC).
-  const H = typeof LEARN !== 'undefined' ? LEARN : require('./data-learn.js');
-  const DAY = 864e5, toDay = t => { const [y, m, d] = t.split('-').map(Number); return Date.UTC(y, m - 1, d) / DAY; }, yearOf = n => new Date(n * DAY).getUTCFullYear(), M30 = 30.44;
-  // Our own planning numbers, used only where nobody publishes one. Provinces that do publish take 2 weeks to 3 months.
-  const GUESS = { job: [30, 90], decide: [60, 120], papers: [14, 30], send: [14, 30], receipt: [30, 90] };
-  const LMIA_WAIT = [H.lmia.ads[0] + Math.round(H.lmia.low * 7 / 5), H.lmia.ads[1] + Math.round(H.lmia.high * 7 / 5)];
-  const pace = x => H.pace[x.id] || H.pace[x.prov] || null;
-  function schedule(x, w, p, today, end) {
-    const capped = x.prov === 'SK' && x.sel === 3; // food, hotel, retail and trucking: set intakes, and 6 months or less left on the permit
-    const pc = capped ? { ...pace(x), windows: ['01-12', '05-12', '09-12'] } : pace(x) || { gap: 0 }, g = G.get(x.id), steps = [[], []], at = [today, today], fed = x.prov === 'CA';
-    const add = (label, a, b, fact) => { at[0] += a; at[1] += b; steps[0].push([label, at[0], fact]); steps[1].push([label, at[1], fact]); };
-    const wait = Math.round(x.wait * M30), newJob = g && g.offer === 'job' && p.offer !== x.prov && !(x.prov === 'ATL' && ATL.includes(p.offer));
-    if (x.id === 'spouse') { add('Send the sponsorship and PR application', 30, 60, 0); add('Get IRCC’s receipt, then ask for an open work permit', ...GUESS.receipt, 0); }
-    else {
-      if (newJob) {
-        if (w.where === 'work' && x.local) add('Find a new employer and get an LMIA and a new permit', GUESS.job[0] + LMIA_WAIT[0], GUESS.job[1] + LMIA_WAIT[1], 0);
-        else add(x.prov === 'ATL' ? 'Find a job with a designated employer' : x.prov === 'RUR' ? 'Find a job with a designated employer in the community' : x.id === 'ab-rural' ? 'Find a full-time job in a designated community' : 'Find a full-time job in the province', ...GUESS.job, 0);
-      }
-      if (wait > 0) { const left = x.local && newJob ? [wait, wait] : [Math.max(0, wait - (at[0] - today)), Math.max(0, wait - (at[1] - today))]; add(fed ? 'Reach 1 year of skilled work' : `Finish the ${x.wait} months of work it asks for`, ...left, 1); }
-      if (x.id === 'ab-rural') add('Get the community’s endorsement letter', 14, 45, 0);
-      if (pc.windows) { const next = n => { for (let y = yearOf(n); ; y++) for (const t of pc.windows) { const d = toDay(`${y}-${t}`); if (d >= n) return d; } }; const soon = capped ? end - 183 : 0, a = next(Math.max(at[0] + 7, soon)), b = next(Math.max(at[1] + 7, soon, a + 1)); add(capped ? 'Employer applies in a set intake (January, May and September)' : 'Employer applies in the next intake (2026 dates repeated)', a - at[0], b - at[1], 0); }
-      if (pc.before) add('Province approves the job (Employer Position Assessment)', ...pc.before, 1);
-      if (pc.gap) {
-        const first = n => { const y = yearOf(n), f = pc.first && y > 2026 ? toDay(`${y}-${pc.first}`) : 0; return Math.max(n, f); };
-        const a = first(at[0] + pc.gap), b = Math.max(first(at[1] + pc.max + pc.gap), a);
-        add(fed ? 'Be invited in an Express Entry round' : 'Be picked in a round', a - at[0], b - at[1], pc.guess ? 0 : 1);
-      }
-      if (fed) { add('Send the PR application', 30, 60, 1); add('Get IRCC’s receipt, then ask for a bridging permit', ...GUESS.receipt, 0); }
-      else {
-        steps[0].apply = at[0]; steps[1].apply = at[1];
-        if (!['rcip', 'fcip'].includes(x.id)) add('Send the full application', ...GUESS.papers, 0);
-        const known = pc.decide; add(x.prov === 'QC' ? 'Quebec issues the selection certificate' : x.prov === 'RUR' ? 'Community recommends you' : x.prov === 'ATL' ? 'Province endorses you' : 'Province nominates you', known || GUESS.decide[0], pc.slow || (known ? Math.round(known * 1.5) : GUESS.decide[1]), known && !pc.guess ? 1 : 0);
-        steps[0].win = at[0]; steps[1].win = at[1];
-        add(x.prov === 'ATL' || x.prov === 'RUR' ? 'Ask for the program’s work permit' : 'Send the PR application and ask for a nominee or bridging permit', ...GUESS.send, 0);
-      }
-    }
-    const months = x.id === 'spouse' ? 27 : x.id === 'cec' ? 6 : x.id === 'french' ? 6 : (H.irccId[x.id] || H.ircc[g.after] || [null])[0];
-    return { best: steps[0], slow: steps[1], safe: at, win: [steps[0].win || at[0], steps[1].win || at[1]], pr: months ? at[0] + Math.round(months * M30) : null, prSlow: months ? at[1] + Math.round((g && g.after === 'both' ? 13 : months) * M30) : null, left: pc.left || 0 };
-  }
-  function permitPlan(w, expiry, today) {
-    const end = toDay(expiry), now = toDay(today), r = myPlan(w), out = [];
-    for (const x of r.routes) {
-      if (['qc-4'].includes(x.id)) continue;
-      const s = schedule(x, w, r.p, now, end), early = i => s.left && x.prov === 'NL' && s[i ? 'slow' : 'best'].apply + s.left > end;
-      const ok = i => s.safe[i] <= end && !early(i);
-      const status = ok(1) ? 'safe' : ok(0) ? 'tight' : 'late';
-      out.push({ ...x, ...s, status, short: Math.max(0, s.safe[0] - end), early: early(0), spare: [end - s.safe[0], end - s.safe[1]] });
-    }
-    const order = { safe: 0, tight: 1, late: 3 }, key = x => (order[x.status] + (x.sel === 3 ? 2 : 0)) * 1e5 + x.safe[0] + (r.here && !x.here && x.prov !== 'CA' ? 30 : 0);
-    out.sort((a, b) => key(a) - key(b));
-    const ads = H.lmia.ads[0], lm = w.teer <= 3 || (w.noc && +w.noc[1] <= 3) ? H.lmia.high : H.lmia.low;
-    return { end, now, days: end - now, list: out, best: out[0] || null, plan: r, lmiaStart: [end - ads - Math.round(H.lmia.low * 7 / 5), end - ads - Math.round(H.lmia.high * 7 / 5)], ask30: end - 30, two: end - 14, restore: end + 90, lmiaDays: lm };
-  }
-
-  return { aipNo, aipSel, permitPlan, toDay, GUESS, LMIA_WAIT, myPlan, teerRank, findNoc, JOBS, DEFAULT, TESTS, FIELDS, LEVELS, plan, derive, crs, fsw, grids, match, advise, toClb, stats, ranked, rank, parts, MEASURES, PRESETS, is };
+  return { aipNo, aipSel, toClb, findNoc, JOBS, DEFAULT, TESTS, derive, crs, fsw, grids, advise, stats, ranked, rank, parts, MEASURES, PRESETS, is };
 })();
 if (typeof module !== 'undefined') module.exports = CALC;
