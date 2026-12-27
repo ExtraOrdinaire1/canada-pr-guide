@@ -1,0 +1,425 @@
+// Page code: views, forms and charts. Scoring lives in calc.js, rules in data-rules.js, statistics in data-ircc.js.
+(() => {
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const n0 = x => Math.round(x).toLocaleString('en-CA'), n1 = x => x.toLocaleString('en-CA', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const P = RULES.prov, C = CALC, ALL = Object.keys(P);
+  const KEY = 'canada-pr-guide';
+  const main = $('#main');
+  const fresh = () => ({ preset: 'all', weights: { ...C.PRESETS.all[1] }, profile: { ...C.DEFAULT }, edited: false, asIf: false, student: { prov: 'ON', level: 'two', field: 'office', clb: '7', fr: false }, kind: 'All', q: '' });
+  let S = fresh();
+
+  const STATUS = { open: 'Open', limited: 'Limited', soon: 'Opens soon', full: '2026 spaces used', paused: 'Paused', closed: 'Closed', info: 'Not a program' };
+  const tag = s => `<span class="tag ${s}">${STATUS[s]}</span>`;
+  const provName = k => k === 'CA' ? 'Federal' : k === 'ATL' ? 'Atlantic Canada' : k === 'RUR' ? 'Chosen communities' : P[k].name;
+  const provLink = k => P[k] ? `<a href="#province-${k.toLowerCase()}">${P[k].name}</a>` : provName(k);
+  const third = k => P[k].src !== 'official';
+  const weights = () => S.preset === 'own' ? S.weights : C.PRESETS[S.preset][1];
+  const order = w => C.rank(w || weights());
+  const PRESET_NOTE = {
+    all: 'Best overall for a worker or graduate who can move.', stay: 'For students who will work where they studied.', move: 'For graduates of one province who will move to another.',
+    semi: 'For jobs such as retail sales, food counter work, cleaning and general labour.', nojob: 'For people with no Canadian job yet.', own: 'Your own weights.',
+  };
+
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage may be blocked */ } }
+
+  // ---------- Shared pieces ----------
+  const chips = (name, items, now, label) => `<fieldset class="chips" id="${name}"><legend>${label}</legend>${items.map(([v, t]) => `<button type="button" class="chip" data-${name}="${v}" aria-pressed="${v === now}">${t}</button>`).join('')}</fieldset>`;
+  const meter = (v, max, cut) => `<div class="meter" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, v / max * 100))}%"></i>${cut ? `<u style="left:${cut / max * 100}%"></u>` : ''}</div>`;
+
+  function tileMap(list) {
+    const at = { YT: [1, 1], NT: [1, 2], NU: [1, 3], BC: [2, 1], AB: [2, 2], SK: [2, 3], MB: [2, 4], ON: [2, 5], QC: [2, 6], NL: [2, 7], NB: [3, 6], PE: [3, 7], NS: [4, 7] };
+    const pos = Object.fromEntries(list.map((r, i) => [r.k, i + 1]));
+    return Object.entries(at).map(([k, [r, c]]) => {
+      const n = pos[k], t = !n ? 0 : n <= 4 ? 1 : n <= 8 ? 2 : 3;
+      return `<a class="tile t${t}" style="grid-area:${r}/${c}" href="#province-${k.toLowerCase()}" aria-label="${P[k].name}, ${n ? 'ranked ' + n : 'no nominee program'}"><b>${n || '–'}</b><span>${k}</span></a>`;
+    }).join('') + '<li-list></li-list>';
+  }
+  const mapHtml = list => tileMap(list).replace('<li-list></li-list>', '<ul class="key"><li><i class="t1"></i>Ranked 1 to 4</li><li><i class="t2"></i>5 to 8</li><li><i class="t3"></i>9 to 11</li><li><i class="t0"></i>No nominee program</li></ul>');
+
+  const rankRows = list => list.map((r, i) => {
+    const p = P[r.k], s = C.stats[r.k];
+    return `<li><a class="rk" href="#province-${r.k.toLowerCase()}"><b>${i + 1}</b><div><h3>${p.name}</h3><p>${p.verdict}</p><p class="stat num">${n0(s.avg)} landings a year, ${n1(s.per1k)} per 1,000 residents</p></div><div class="rk-score"><div><span>Score</span><strong class="num">${Math.round(r.score)} of 100</strong></div>${meter(r.score, 100)}</div></a></li>`;
+  }).join('');
+
+  // ---------- Home ----------
+  function home() {
+    const base = C.rank(C.PRESETS.all[1]), top = base.slice(0, 3).map(r => P[r.k].name);
+    main.innerHTML = `
+    <div class="hero"><div class="wrap hero-in">
+      <div><h1 tabindex="-1">Find your best province for permanent residence</h1>
+        <p class="lead" style="margin-top:16px">All 11 provincial nominee programs ranked, every PR route listed, and your score worked out under the rules in force now.</p>
+        <div class="btns"><a class="btn" href="#calculator">Check my options</a><a class="btn ghost" href="#students">I’m a student</a></div></div>
+      <nav class="map" id="map" aria-label="Provinces by rank">${mapHtml(order())}</nav>
+    </div></div>
+    <section id="ranking"><div class="wrap">
+      <h2>Provinces ranked</h2>
+      <p>${top[0]}, ${top[1]} and ${top[2]} lead overall. The order changes with your situation, so pick the one closest to yours.</p>
+      ${chips('preset', Object.entries(C.PRESETS).map(([k, v]) => [k, v[0]]).concat(S.preset === 'own' ? [['own', 'My weights']] : []), S.preset, 'Rank for')}
+      <p class="mute" id="preset-note">${PRESET_NOTE[S.preset]}</p>
+      <ol class="ranks" id="ranks">${rankRows(order())}</ol>
+      <p class="small" style="margin-top:16px">Quebec and Nunavut have no nominee program, so they are not ranked. ${provLink('QC')} runs its own system. Landings are people who became permanent residents through a nominee program or the Atlantic program, 2023 to 2025.</p>
+      <details id="own"><summary>Set your own weights</summary><p>Move a slider to say how much each measure matters to you.</p><div class="sliders">${Object.entries(C.MEASURES).map(([k, [t, d]]) => `<div><label for="w-${k}"><span>${t}</span><span class="num" id="wv-${k}">${weights()[k] || 0}</span></label><input type="range" id="w-${k}" data-w="${k}" min="0" max="100" step="5" value="${weights()[k] || 0}"><small>${d}</small></div>`).join('')}</div></details>
+      <details><summary>How the ranking works</summary><p>Each province gets 0 to 100 on every measure, then the measures are averaged with the weights above. Three measures come from government statistics: spaces, spaces per resident, and graduates who got PR. The other four are this guide’s own reading of the rules, scored 0 to 10. You can see each score and its reason below.</p><p>Overall weights: spaces 25, spaces per resident 25, rules for graduates of other provinces 15, rules for TEER 4–5 workers 15, rules for its own graduates 10, no job offer 10.</p>
+      <div class="scroll"><table><caption>Rules scores out of 10, with reasons</caption><thead><tr><th>Province</th><th>Own graduates</th><th>Other graduates</th><th>TEER 4–5 workers</th><th>No job offer</th></tr></thead><tbody>${base.map(r => `<tr><th>${P[r.k].name}</th>${['in', 'out', 'semi', 'nojob'].map(m => `<td style="min-width:170px"><strong>${P[r.k].rules[m][0]}</strong> ${P[r.k].rules[m][1]}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>
+    </div></section>
+    <section><div class="wrap"><h2>Where are you starting from?</h2><ul class="start">
+      <li><a href="#students"><h3>I study in Canada</h3><p>See what your school’s province offers, and which provinces take you if you move.</p></a></li>
+      <li><a href="#calculator"><h3>I work in Canada</h3><p>Score yourself for Express Entry and five provinces, and see each route you qualify for.</p></a></li>
+      <li><a href="#province-sk"><h3>I’m outside Canada with no job offer</h3><p>Saskatchewan is the main nominee program that picks skilled workers without one.</p></a></li>
+      <li><a href="#data"><h3>I speak French</h3><p>In 2026, French rounds went as low as ${Math.min(...RULES.rounds2026.filter(r => r.t === 'French').map(r => r.c))} points. The Canadian Experience Class never went below ${Math.min(...RULES.rounds2026.filter(r => r.t === 'CEC').map(r => r.c))}.</p></a></li>
+    </ul></div></section>
+    <section><div class="wrap two">
+      <div><h2>Dates coming up</h2><ul class="when">${RULES.dates.map(([d, t]) => `<li><b>${d}</b><span>${t}</span></li>`).join('')}</ul></div>
+      <div><h2>What changed in 2026</h2><ul class="when">${RULES.changes.map(([d, t]) => `<li><b>${d}</b><span>${t}</span></li>`).join('')}</ul></div>
+    </div></section>`;
+    main.onclick = e => {
+      const b = e.target.closest('[data-preset]'); if (!b) return;
+      S.preset = b.dataset.preset; refresh(true);
+    };
+    main.oninput = e => {
+      const w = e.target.dataset.w; if (!w) return;
+      if (S.preset !== 'own') { S.weights = { ...Object.fromEntries(Object.keys(C.MEASURES).map(k => [k, 0])), ...weights() }; S.preset = 'own'; }
+      S.weights[w] = Number(e.target.value); $('#wv-' + w).textContent = e.target.value; refresh(false);
+    };
+    function refresh(sync) {
+      $$('[data-preset]').forEach(b => b.setAttribute('aria-pressed', b.dataset.preset === S.preset));
+      $('#preset-note').textContent = PRESET_NOTE[S.preset];
+      const l = order(); $('#ranks').innerHTML = rankRows(l); $('#map').innerHTML = mapHtml(l);
+      if (sync) for (const k of Object.keys(C.MEASURES)) { $('#w-' + k).value = weights()[k] || 0; $('#wv-' + k).textContent = weights()[k] || 0; }
+      save();
+    }
+  }
+
+  // ---------- Province report ----------
+  function province(k) {
+    const p = P[k], s = C.stats[k], d = IRCC.prov[k], isR = !p.noPnp;
+    const pos = Object.entries(C.PRESETS).map(([id, [t, w]]) => [t, C.rank(w).findIndex(r => r.k === k) + 1]);
+    const list = C.rank(C.PRESETS.all[1]).map(r => r.k), i = list.indexOf(k);
+    const g = C.grids[k] && C.grids[k](S.profile);
+    const facts = { ...p.facts };
+    if (isR) {
+      facts['Landings a year, 2023–2025'] = `${n0(s.avg)} (${n1(s.per1k)} per 1,000 residents)`;
+      facts['Landings since 2015'] = n0(s.total);
+      if (s.trend !== null) facts['PNP landings, Jan–Oct 2026'] = `${n0(s.y26)}, ${s.trend >= 0 ? 'up' : 'down'} ${Math.abs(Math.round(s.trend * 100))}% on the same months of 2025`;
+      facts['Graduates who got PR'] = s.yield === null ? 'Too few students to compare' : `${n0(s.gradPr)} a year, ${n1(s.yield)} per 100 students`;
+    }
+    main.innerHTML = `
+    <div class="phead"><div class="wrap"><a class="back" href="#home">All provinces</a><h1 tabindex="-1">${p.name}</h1><p class="prog">${p.prog}</p><p class="lead">${p.verdict}</p>
+      ${isR ? `<ul class="pos">${pos.map(([t, n]) => `<li><b>${n}<span style="font-size:17px"> of 11</span></b>${t}</li>`).join('')}</ul>` : ''}</div></div>
+    <section><div class="wrap">
+      ${third(k) ? `<p class="note"><strong>Check these rules at the source.</strong> ${p.name}’s official site blocks automated reading, so this page relies on immigration news and consultant pages. The landing numbers are official IRCC data.</p>` : ''}
+      <h2>Key numbers</h2><dl class="facts">${Object.entries(facts).map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></div></section>
+    <section><div class="wrap"><h2>${isR ? 'New permanent residents by program' : 'New economic permanent residents'}, 2015 to 2026</h2><div id="c-prov"></div></div></section>
+    <section><div class="wrap two"><div><h2>Who does well here</h2><ul>${p.best.map(x => `<li>${x}</li>`).join('')}</ul></div><div><h2>Watch out for</h2><ul>${p.watch.map(x => `<li>${x}</li>`).join('')}</ul></div></div></section>
+    <section><div class="wrap"><h2>Every stream</h2><table class="stack"><thead><tr><th>Stream</th><th>For</th><th>Main rules</th><th>Status</th></tr></thead><tbody>${p.streams.map(([a, b, c, st]) => `<tr><th scope="row">${a}</th><td data-l="For">${b}</td><td data-l="Rules">${c}</td><td>${tag(st)}</td></tr>`).join('')}</tbody></table></div></section>
+    <section><div class="wrap two"><div><h2>If you studied here</h2><p>${p.own}</p></div><div><h2>If you studied in another province</h2><p>${p.other}</p></div></div></section>
+    <section><div class="wrap two"><div><h2>Step by step</h2><ol class="steps">${p.steps.map(x => `<li>${x}</li>`).join('')}</ol></div><div>
+      ${g ? `<h2>Your score here</h2><p>${S.edited ? 'With the profile you entered' : 'With the example profile'} in the calculator:</p>${scoreBar(p.name, g, k)}<p style="margin-top:14px"><a href="#calculator">${S.edited ? 'Change your profile' : 'Enter your own details'}</a></p>` : isR ? `<h2>No public points grid</h2><p>${p.name} does not publish a cut-off score. It picks people by job, sector and local ties.</p><p><a href="#calculator">Check your Express Entry score</a></p>` : ''}
+      <h3 style="margin-top:22px">${third(k) ? 'Official pages to confirm on' : 'Official pages'}</h3><ul>${p.links.map(([t, u]) => `<li><a href="${u}">${t}</a></li>`).join('')}</ul></div></div></section>
+    ${isR ? `<section><div class="wrap pager">${i > 0 ? `<a href="#province-${list[i - 1].toLowerCase()}">Ranked ${i}: ${P[list[i - 1]].name}</a>` : '<span></span>'}${i < 10 ? `<a href="#province-${list[i + 1].toLowerCase()}">Ranked ${i + 2}: ${P[list[i + 1]].name}</a>` : ''}</div></section>` : ''}`;
+    stacked($('#c-prov'), IRCC.years, p.noPnp ? [['All economic programs', d.econ, 'c1']] : [['Provincial nominee', d.pnp, 'c1'], ['Atlantic program', d.aip, 'c2'], ['Canadian Experience Class', d.cec, 'c3'], ['Federal Skilled Worker', d.fsw, 'c4']].filter(x => x[1].some(v => v)));
+  }
+
+  function scoreBar(name, g, id) {
+    const gap = g.cut ? g.total - g.cut : null;
+    const say = id === 'BC' && g.wageRoute ? `Below the points line, but your wage meets the $47 an hour route.` : gap === null || !g.cut ? `No cut-off to compare: ${g.label || 'no recent round'}.` : gap >= 0 ? `${gap ? gap + ' above' : 'Exactly at'} ${g.cut} (${g.label}).` : `${-gap} below ${g.cut} (${g.label}).`;
+    return `<div class="sc"><div class="sc-h"><strong>${name}</strong><b>${n0(g.total)} of ${n0(g.max)}</b></div>${meter(g.total, g.max, g.cut)}<p class="small">${say}</p>${g.parts ? `<details><summary>Points breakdown</summary>${breakdown(g.parts)}</details>` : ''}</div>`;
+  }
+  const breakdown = parts => `<table class="br"><tbody>${Object.entries(parts).map(([a, b]) => `<tr><td>${a[0].toUpperCase() + a.slice(1)}</td><td class="n">${b}</td></tr>`).join('')}</tbody></table>`;
+
+  // ---------- Students ----------
+  const SEL = { 1: 'Regular selection', 2: 'Competitive', 3: 'High cut-off or low priority' };
+  const wait = m => m <= 0 ? 'No minimum work time' : m === 1 ? '1 month of work' : `${m} months of work`;
+  function routeHtml(x) {
+    const pj = x.proj && x.proj.cut ? `About ${n0(x.proj.value)} points ${x.proj.months ? `after ${x.proj.months} months` : 'when you start the job'}, against a cut-off of ${x.proj.cut}. ` : '';
+    return `<div class="route"><h4>${x.name}</h4><div class="meta"><span><b>${wait(x.wait)}</b> first</span><span>${x.proj && x.proj.cut ? `Likely score ${x.proj.value >= x.proj.cut ? 'above' : 'below'} the cut-off` : SEL[x.sel]}</span><span>${provLink(x.prov)}</span></div><ul>${x.miss.map(m => `<li>${m.replace(/ \(you have [^)]*\)/g, '')}</li>`).join('')}</ul>${pj || x.note ? `<p>${pj}${x.note}</p>` : ''}</div>`;
+  }
+  function students() {
+    const st = S.student, sel = (id, label, opts, v) => `<div class="f"><label for="st-${id}">${label}</label><select id="st-${id}" data-st="${id}">${opts.map(([a, b]) => `<option value="${a}"${a === v ? ' selected' : ''}>${b}</option>`).join('')}</select></div>`;
+    const sorted = ALL.slice().sort((a, b) => P[a].name.localeCompare(P[b].name));
+    main.innerHTML = `
+    <section><div class="wrap"><h1 tabindex="-1">Your easiest route after you graduate</h1>
+      <p class="lead" style="margin-top:14px">Choose where you study and the job you plan to do. Routes are sorted from least to most effort, for staying and for moving.</p>
+      <div class="fields" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));margin-top:24px">
+        ${sel('prov', 'I study in', sorted.filter(k => k !== 'NU').map(k => [k, P[k].name]), st.prov)}
+        ${sel('level', 'My program', Object.entries(C.LEVELS).map(([k, v]) => [k, v[0]]), st.level)}
+        ${sel('field', 'Job I will look for', Object.entries(C.FIELDS).map(([k, v]) => [k, v[0]]), st.field)}
+        ${sel('clb', 'My English level', [['5', 'CLB 5 (IELTS 5.0)'], ['6', 'CLB 6 (IELTS 5.5)'], ['7', 'CLB 7 (IELTS 6.0)'], ['8', 'CLB 8 (IELTS 6.5, 7.5 listening)'], ['9', 'CLB 9 (IELTS 7.0, 8.0 listening)'], ['10', 'CLB 10 or higher']], st.clb)}
+        <label class="ck"><input type="checkbox" data-st="fr"${st.fr ? ' checked' : ''}>I speak French at NCLC 7 or higher</label>
+      </div></div></section>
+    <div id="st-out"></div>
+    <section><div class="wrap"><h2>Best first choice from every province</h2><p>For the program, job and language level you chose above.</p><table class="stack" id="st-table"></table></div></section>
+    <section><div class="wrap two"><div><h2>Your work permit comes first</h2><ul>
+      <li>Apply for the post-graduation work permit within 180 days of finishing.</li><li>A program under 2 years gives a permit as long as the program. Two years or more gives 3 years.</li><li>A master’s of 8 months or more gives 3 years.</li><li>You need a language test, and non-degree programs also need an eligible field of study.</li><li>You can get this permit only once in your life.</li></ul></div>
+      <div><h2>Mistakes that cost graduates PR</h2><ul>
+      <li>Moving to Alberta for its main stream. It takes a post-graduation permit only from an Alberta public institution.</li><li>Counting on the Atlantic work waiver with an Ontario diploma. Only recent graduates of Atlantic schools get it.</li><li>Counting part-time work during full-time studies for the Canadian Experience Class. It does not count.</li><li>Working in Quebec and planning to use the PEQ. It closed and will not reopen.</li><li>Paying for a job offer. It is illegal and can get you refused and banned.</li></ul></div></div></section>`;
+    main.oninput = e => { const id = e.target.dataset.st; if (!id) return; st[id] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; draw(); save(); };
+    main.onclick = null;
+    draw();
+    function draw() {
+      const r = C.plan(st), a = r.stay[0], b = r.move[0], name = P[st.prov].name;
+      const line = x => `<strong>${x.name}</strong>. ${x.wait <= 0 ? 'You can apply once you have the job.' : `You can apply after ${x.wait} months of work.`}${x.sel === 3 && x.proj && x.proj.cut ? ` The catch: your likely score is about ${x.proj.value} and the last cut-off was ${x.proj.cut}.` : ''}`;
+      const atlGrad = ['NB', 'NS', 'PE', 'NL'].includes(st.prov), t5 = C.FIELDS[st.field][1][1] === '5', long = C.LEVELS[st.level][2] !== '1';
+      const aip = t5 ? 'Not for this job. The program does not take TEER 5 work.' : atlGrad && long ? 'A strong option for you. Your Atlantic diploma can waive the year of work experience, so you mainly need a job offer from a designated employer.' : `Possible, but slower. ${atlGrad ? 'Your program is under 2 years' : 'Only recent graduates of Atlantic schools skip the work rule'}, so you need about 1 year of related work first, then a job offer from a designated employer.`;
+      const better = a && b ? (b.effort < a.effort ? `Moving to ${provName(b.prov)} looks easier than staying.` : `Staying in ${name} looks easier than moving.`) : a ? `Staying in ${name} is your main option.` : b ? `Plan to move. ${name} has no realistic route for this profile.` : 'No route fits yet.';
+      $('#st-out').innerHTML = `<section style="padding-top:0;border:0"><div class="wrap"><div class="say" aria-live="polite"><h3>${better}</h3>${a ? `<p>If you stay: ${line(a)}</p>` : ''}${b ? `<p>If you move: ${line(b)}</p>` : ''}</div>
+        <div class="two" style="margin-bottom:34px"><div><h3>What about the Atlantic program?</h3><p>${aip}</p></div><div><h3>What about Alberta?</h3><p>${st.prov === 'AB' ? P.AB.own : P.AB.other} No 2026 spaces are left, and new ones are expected in early 2027.</p></div></div>
+        <div class="two"><div><h2>Stay in ${name}</h2>${r.stay.length ? r.stay.map(routeHtml).join('') : `<p>${P[st.prov].own}</p>`}
+          <h2 style="margin-top:30px">Federal, from anywhere outside Quebec</h2>${r.fed.map(routeHtml).join('') || '<p>Federal skilled worker routes need a TEER 0–3 job. A nominee program is your better bet.</p>'}
+          <details><summary>${r.closed.length} routes closed to this profile</summary><ul>${r.closed.map(x => `<li><strong>${x.name}</strong>: ${x.miss[0]}</li>`).join('')}</ul></details></div>
+          <div><h2>Move to another province</h2>${r.move.slice(0, 5).map(routeHtml).join('')}${r.move.length > 5 ? `<details><summary>${r.move.length - 5} more routes</summary>${r.move.slice(5).map(routeHtml).join('')}</details>` : ''}</div></div>
+        <p class="small">Effort is this guide’s own estimate: months of work needed, plus 6 months if selection is competitive, or 12 if your likely score is below the last cut-off. It assumes you are 24, have a post-graduation permit and find a full-time job outside the biggest city.</p></div></section>`;
+      const cell = x => x ? `${x.name} <span class="mute">(${x.wait <= 0 ? 'with a job' : x.wait + ' months'}${x.sel === 3 ? ', hard' : ''})</span>` : 'No realistic route';
+      $('#st-table').innerHTML = `<thead><tr><th>You study in</th><th>Best if you stay</th><th>Best if you move</th><th>Easier</th></tr></thead><tbody>${sorted.filter(k => k !== 'NU').map(k => { const q = C.plan({ ...st, prov: k }), x = q.stay[0], y = q.move[0]; return `<tr><th scope="row">${provLink(k)}</th><td data-l="Stay">${cell(x)}</td><td data-l="Move">${cell(y)}</td><td data-l="Easier">${!x || (y && y.effort < x.effort) ? 'Move' : 'Stay'}</td></tr>`; }).join('')}</tbody>`;
+    }
+  }
+
+  // ---------- Calculator ----------
+  const provOpts = first => [['', first]].concat(ALL.slice().sort((a, b) => P[a].name.localeCompare(P[b].name)).map(k => [k, P[k].name]));
+  const EDU = [['none', 'Less than high school'], ['hs', 'High school'], ['one', '1-year certificate'], ['two', '2-year diploma'], ['bach', 'Bachelor’s or 3 years'], ['twoplus', 'Two or more, one of 3 years'], ['masters', 'Master’s or professional'], ['phd', 'PhD']];
+  const FORM = [
+    ['You', [
+      ['age', 'Age', 'num', { min: 16, max: 75 }], ['partner', 'Spouse or partner', 'sel', { opts: [['no', 'None, or not coming'], ['yes', 'Coming with me'], ['cit', 'Is a citizen or PR']] }],
+      ['live', 'Where you live now', 'sel', { opts: [['XX', 'Outside Canada']].concat(provOpts('').slice(1)) }], ['permit', 'Your permit', 'sel', { opts: [['pgwp', 'Post-graduation'], ['study', 'Study permit'], ['work', 'Employer-specific work'], ['open', 'Other open work permit'], ['none', 'No Canadian permit']] }],
+    ]],
+    ['Education', [
+      ['edu', 'Highest education', 'sel', { opts: EDU }], ['studyProv', 'Where you studied in Canada', 'sel', { opts: provOpts('I did not study in Canada') }],
+      ['studyLen', 'Length of Canadian program', 'sel', { opts: [['1', '1 year'], ['2', '2 years'], ['3', '3 years or more'], ['m', 'Master’s or PhD']], show: p => p.studyProv }],
+      ['grad', 'When you graduated', 'sel', { opts: [['1', 'Not yet, or under 1 year'], ['2', '1 to 2 years ago'], ['3', '2 to 3 years ago'], ['9', 'Over 3 years ago']], show: p => p.studyProv }],
+      ['creds', 'Canadian credentials', 'sel', { opts: [['1', 'One'], ['2', 'Two or more']], show: p => p.studyProv }], ['pub', 'My Canadian school is public', 'ck', { show: p => p.studyProv }],
+    ]],
+    ['Work', [
+      ['noc', 'Main job title or NOC code', 'noc', { wide: 1 }],
+      ['canMonths', 'Months of skilled work in Canada', 'num', { min: 0, max: 240, hint: 'TEER 0–3, full-time, not while studying' }], ['forYears', 'Years of skilled work abroad', 'num', { min: 0, max: 40, hint: 'In the last 10 years' }],
+      ['offer', 'Province of your job or job offer', 'sel', { opts: provOpts('No job or offer') }],
+      ['jobMonths', 'Months in this job so far', 'num', { min: 0, max: 240, show: p => p.offer }],
+      ['wage', 'Hourly wage ($)', 'num', { min: 0, max: 500, step: 0.5, show: p => p.offer }], ['area', 'Where the job is', 'sel', { opts: [['core', 'Toronto, Metro Vancouver, Calgary, Edmonton or Winnipeg'], ['near', 'Rest of the GTA, or the Fraser Valley'], ['other', 'Another city, town or rural area'], ['north', 'Northern Ontario']], wide: 1, show: p => p.offer }],
+      ['income', 'Canadian income last year ($)', 'num', { min: 0, max: 2000000, step: 1000, hint: 'From your tax notice. Used by Ontario', show: p => p.offer === 'ON' }],
+      ['cert', 'I hold a trade certificate or professional licence for this job', 'ck', { wide: 1 }],
+    ]],
+    ['Language', [
+      ['test', 'English test', 'sel', { opts: [['clb', 'I know my CLB levels'], ['celpip', 'CELPIP General'], ['ielts', 'IELTS General Training'], ['pte', 'PTE Core']] }], ['fr', 'French level, lowest of four', 'sel', { opts: [['0', 'None or below NCLC 4'], ['4', 'NCLC 4'], ['5', 'NCLC 5'], ['6', 'NCLC 6'], ['7', 'NCLC 7'], ['8', 'NCLC 8'], ['9', 'NCLC 9'], ['10', 'NCLC 10 or higher']] }],
+      ['four', '', 'four', { wide: 1 }],
+    ]],
+    ['Spouse or partner', [
+      ['spEdu', 'Their education', 'sel', { opts: EDU }], ['spLang', 'Their language level, lowest of four', 'num', { min: 0, max: 12, hint: 'CLB or NCLC' }], ['spCan', 'Their years of skilled work in Canada', 'num', { min: 0, max: 40 }],
+    ], p => p.partner === 'yes'],
+    ['Family in Canada', [
+      ['relative', 'Close relative who is a citizen or PR', 'sel', { opts: provOpts('None') }], ['sibling', 'A brother or sister in Canada is a citizen or PR', 'ck', {}],
+    ]],
+  ];
+  const AB = [['r', 'Reading'], ['w', 'Writing'], ['l', 'Listening'], ['s', 'Speaking']];
+  const nocName = code => (RULES.noc.find(x => x[0] === code) || [])[1];
+  function fieldHtml([id, label, type, o]) {
+    const v = S.profile[id], w = o.wide ? ' wide' : '', hint = o.hint ? `<small>${o.hint}</small>` : '';
+    if (type === 'ck') return `<div class="f${w}" data-f="${id}"><label class="ck"><input type="checkbox" id="f-${id}" data-p="${id}"${v ? ' checked' : ''}>${label}</label></div>`;
+    if (type === 'sel') return `<div class="f${w}" data-f="${id}"><label for="f-${id}">${label}</label><select id="f-${id}" data-p="${id}">${o.opts.map(([a, b]) => `<option value="${a}"${String(v) === a ? ' selected' : ''}>${b}</option>`).join('')}</select>${hint}</div>`;
+    if (type === 'four') return `<div class="f wide four" data-f="four">${AB.map(([a, b]) => `<div><label for="f-${a}">${b}</label><input type="number" id="f-${a}" data-p="${a}" inputmode="decimal" min="0" max="90" step="any" value="${esc(S.profile[a])}"><small id="clb-${a}"></small></div>`).join('')}</div>`;
+    if (type === 'noc') return `<div class="f wide" data-f="noc"><label for="f-noc">${label}</label><input type="text" id="f-noc" data-p="noc" list="nocs" autocomplete="off" value="${esc(v + (nocName(v) ? ' ' + nocName(v) : ''))}"><datalist id="nocs">${RULES.noc.map(([a, b]) => `<option value="${a} ${b}">`).join('')}</datalist><small id="noc-say"></small></div>`;
+    return `<div class="f${w}" data-f="${id}"><label for="f-${id}">${label}</label><input type="number" inputmode="decimal" id="f-${id}" data-p="${id}" min="${o.min}" max="${o.max}" step="${o.step || 1}" value="${esc(v)}">${hint}</div>`;
+  }
+  function calculator() {
+    main.innerHTML = `
+    <section style="padding-bottom:20px"><div class="wrap"><h1 tabindex="-1">Your PR score calculator</h1><p class="lead" style="margin-top:14px">Fill in one form. You get your Express Entry score, the Canadian Experience Class check, five provincial scores and every route you match.</p>
+      <p class="note" id="ex"${S.edited ? ' hidden' : ''}>This is an example: a 25-year-old Ontario college graduate working as a bookkeeper. Change any field to make it yours.</p></div></section>
+    <div class="wrap calc" style="padding-bottom:44px"><form id="form" autocomplete="off">${FORM.map(([t, fs], i) => `<fieldset data-g="${i}"><legend>${t}</legend><div class="fields">${fs.map(fieldHtml).join('')}</div></fieldset>`).join('')}
+      <div class="btns"><button type="button" class="btn ghost" id="reset">Reset form</button></div></form>
+      <div id="out" tabindex="-1"></div></div>
+    <div class="bar"><span><b class="num" id="bar-crs"></b> CRS points</span><button type="button" class="btn" id="jump">See results</button></div>`;
+    const form = $('#form');
+    form.onsubmit = e => e.preventDefault();
+    const change = e => {
+      const id = e.target.dataset.p; if (!id) return;
+      let v = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+      if (id === 'noc') {
+        const m = v.trim().match(/^\d{5}/), hit = RULES.noc.find(x => x[1].toLowerCase() === v.trim().toLowerCase());
+        v = m ? m[0] : hit ? hit[0] : '';
+      }
+      if (id === 'test') {
+        const to = C.TESTS[v]; AB.forEach(([a], i) => { const c = C.toClb(S.profile.test, i, S.profile[a]); S.profile[a] = to ? (to[Math.min(10, c)] ? to[Math.min(10, c)][i] : 0) : c; $('#f-' + a).value = S.profile[a]; });
+      }
+      S.profile[id] = v; S.edited = true; $('#ex').hidden = true; results(); save();
+    };
+    form.oninput = change;
+    main.oninput = e => { if (e.target.id === 'asif') { S.asIf = e.target.checked; results(); save(); $('#asif').focus(); } };
+    main.onclick = e => {
+      if (e.target.id === 'reset') { S.profile = { ...C.DEFAULT }; S.edited = false; S.asIf = false; save(); calculator(); $('#main h1').focus(); }
+      if (e.target.id === 'jump') { $('#out').scrollIntoView(); $('#out').focus({ preventScroll: true }); }
+      if (e.target.id === 'copy') copy(e.target);
+    };
+    results();
+  }
+  function results() {
+    const p = S.profile, d = C.derive(p);
+    FORM.forEach(([, fs, show], i) => { if (show) $(`[data-g="${i}"]`).hidden = !show(p); fs.forEach(([id, , , o]) => { if (o.show) $(`[data-f="${id}"]`).hidden = !o.show(p); }); });
+    $('#noc-say').textContent = d.valid ? `TEER ${d.teer}${nocName(d.noc) ? '' : ', NOC ' + d.noc}${d.high >= 0 ? `. High-wage job in Express Entry (${['2', '1.5', '1.3'][d.high]} times the median wage)` : ''}` : 'Pick a job from the list or type a five-digit NOC code. Until then we assume TEER 3.';
+    AB.forEach(([a], i) => { $('#clb-' + a).textContent = p.test === 'clb' ? '' : `CLB ${d.en[i] || 'below 4'}`; });
+    const m = C.match(p), c = m.scores.crs, adv = C.advise(p), by = s => m.list.filter(x => x.status === s);
+    const yes = by('yes'), near = by('near'), no = by('no'), cec = m.list.find(x => x.id === 'cec');
+    $('#bar-crs').textContent = c.total;
+    const grid = k => C.grids[k](S.asIf ? { ...p, offer: k, live: k, jobMonths: Number(p.jobMonths) || 0 } : p);
+    const rt = x => `<div class="route"><h4>${x.name}</h4><div class="meta"><span>${provLink(x.prov)}</span>${x.score && x.score.cut ? `<span>You have <b>${n0(x.score.value)}</b>, last cut-off <b>${x.score.cut}</b>${x.score.value < x.score.cut ? ', too low for now' : ''}</span>` : ''}${x.wait > 0 ? `<span><b>${wait(x.wait)}</b> to go</span>` : ''}</div>${x.miss.length ? `<ul>${x.miss.map(t => `<li>${t}</li>`).join('')}</ul>` : ''}${x.note ? `<p>${x.note}</p>` : ''}</div>`;
+    const open = $$('#out details[open]').map(e => e.dataset.k);
+    $('#out').innerHTML = `
+      <div class="big"><b class="num" aria-live="polite">${c.total}</b><span><strong>Express Entry (CRS) score</strong><br><span class="mute">November 2026 criteria</span></span></div>
+      <p>${cec.status === 'yes' ? `You meet the Canadian Experience Class rules. ${c.total >= RULES.cut.cec ? 'Your score is at or above' : `You are ${RULES.cut.cec - c.total} points below`} the last cut-off of ${RULES.cut.cec} (${RULES.cut.cecDate}).` : `You do not meet the Canadian Experience Class rules yet. Missing: ${cec.miss.map(t => t[0].toLowerCase() + t.slice(1)).join('; ')}.`.replace('missing: cLB', 'missing: CLB').replace(/([:;] )cLB/g, '$1CLB')}</p>
+      <details data-k="crs"><summary>CRS breakdown</summary>${breakdown({ ...c.core, 'Spouse or partner': c.spouse, 'Skill combinations': c.transfer, ...c.extra })}<p class="small">${c.firstIsFrench ? 'French is scored as your first language. ' : ''}High-wage points assume your Canadian work was in the job you entered.</p></details>
+      <h2 style="margin-top:26px">What would raise your score</h2>
+      <ul class="gain">${adv.list.map(([t, g]) => `<li><b class="num">+${g}</b><span>${t}</span></li>`).join('') || '<li><b>0</b><span>You are close to the maximum for each factor.</span></li>'}</ul>
+      ${adv.birthday > 0 ? `<p>Your next birthday will cost you ${adv.birthday} points.</p>` : ''}
+      <h2 style="margin-top:30px">Points by program</h2>
+      <label class="ck"><input type="checkbox" id="asif"${S.asIf ? ' checked' : ''}>Score each province as if my job were there</label>
+      ${scoreBar('Federal Skilled Worker', { ...m.scores.fsw, cut: 67, label: 'pass mark' })}
+      ${['ON', 'BC', 'AB', 'SK', 'MB'].map(k => scoreBar(`${P[k].name}${third(k) ? ' (third-party grid)' : ''}`, grid(k), k)).join('')}
+      <p class="small" style="margin-top:12px">The black mark on each bar is the most recent cut-off. The other provinces and territories publish no worker grid with cut-offs you can compare.</p>
+      <h2 style="margin-top:30px">You meet the rules for: ${yes.length}</h2>${yes.length ? '<p>Meeting the rules lets you apply or enter the draw. Where a cut-off is shown, you also need to reach it.</p>' : ''}${yes.map(rt).join('') || '<p>No route is fully met yet. The next list shows what is missing.</p>'}
+      <h2 style="margin-top:30px">Within reach: ${near.length}</h2>${near.slice(0, 6).map(rt).join('') || '<p>No other routes.</p>'}${near.length > 6 ? `<details data-k="near"><summary>${near.length - 6} more routes</summary>${near.slice(6).map(rt).join('')}</details>` : ''}
+      <details data-k="no"><summary>${no.length} routes that do not fit you</summary><ul>${no.map(x => `<li><strong>${x.name}</strong>: ${x.miss[0]}</li>`).join('')}</ul></details>
+      <div class="btns" style="margin-top:20px"><button type="button" class="btn ghost" id="copy">Copy my results</button></div>
+      ${d.permit === 'none' || d.live === 'XX' ? `<p class="small" style="margin-top:14px">Federal Skilled Worker applicants without a Canadian job must show savings: $15,263 for one person, $19,001 for two, $23,360 for three and $28,362 for four.</p>` : ''}`;
+    $$('#out details').forEach(e => { if (open.includes(e.dataset.k) && e.dataset.k) e.open = true; });
+  }
+  async function copy(btn) {
+    const m = C.match(S.profile), s = m.scores;
+    const t = [`Canada PR results, rules checked ${RULES.checked}`, `Express Entry CRS: ${s.crs.total}`, `Federal Skilled Worker: ${s.fsw.total} of 100 (pass 67)`, ...['ON', 'BC', 'AB', 'SK', 'MB'].map(k => `${P[k].name}: ${s[k].total} of ${s[k].max}`), '', 'Meet the rules for:', ...m.list.filter(x => x.status === 'yes').map(x => '- ' + x.name), '', 'Within reach:', ...m.list.filter(x => x.status === 'near').map(x => `- ${x.name}: ${x.miss.join('; ')}`), '', 'Information only, not legal advice.'].join('\n');
+    try { await navigator.clipboard.writeText(t); btn.textContent = 'Copied'; } catch (e) { btn.textContent = 'Copy was blocked'; }
+    setTimeout(() => { btn.textContent = 'Copy my results'; }, 2000);
+  }
+
+  // ---------- Pathways ----------
+  function pathways() {
+    const kinds = ['All', 'Work', 'Province', 'Family', 'Humanitarian', 'Business'];
+    main.innerHTML = `
+    <section><div class="wrap"><h1 tabindex="-1">Every way to get PR in Canada</h1><p class="lead" style="margin:14px 0 24px">Federal, regional and family routes first, then all ${ALL.reduce((a, k) => a + P[k].streams.length, 0)} provincial streams.</p>
+      ${chips('kind', kinds.map(k => [k, k]), S.kind, 'Show')}<div id="paths"></div></div></section>
+    <section><div class="wrap"><h2>Provincial streams</h2><div class="f" style="max-width:440px;margin-bottom:18px"><label for="q">Search by province, job or word</label><input type="text" id="q" value="${esc(S.q)}" placeholder="health, graduate, Saskatchewan"></div><p class="count" id="q-n" aria-live="polite"></p><table class="stack" id="q-t"></table></div></section>`;
+    const list = () => { $('#paths').innerHTML = RULES.paths.filter(p => S.kind === 'All' || p[2] === S.kind).map(([n, st, , who, rule, now, url]) => `<article class="path"><div><h3>${n}</h3><p><strong>${who}.</strong> ${rule}.</p></div><div class="side">${tag(st)}<span>${now}</span><a href="${url}">${/cicnews/.test(url) ? 'News report' : 'Official page'}</a></div></article>`).join(''); };
+    const table = () => {
+      const q = S.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const rows = ALL.flatMap(k => P[k].streams.map(s => [k, ...s])).filter(r => q.every(w => (P[r[0]].name + ' ' + r.slice(1).join(' ')).toLowerCase().includes(w)));
+      $('#q-n').textContent = rows.length === 1 ? '1 stream' : `${rows.length} streams`;
+      $('#q-t').innerHTML = rows.length ? `<thead><tr><th>Stream</th><th>Province</th><th>For</th><th>Main rules</th><th>Status</th></tr></thead><tbody>${rows.map(([k, a, b, c, st]) => `<tr><th scope="row">${a}</th><td data-l="Province">${provLink(k)}</td><td data-l="For">${b}</td><td data-l="Rules">${c}</td><td>${tag(st)}</td></tr>`).join('')}</tbody>` : '<tbody><tr><td>Nothing matches. Try a shorter word.</td></tr></tbody>';
+    };
+    main.onclick = e => { const b = e.target.closest('[data-kind]'); if (!b) return; S.kind = b.dataset.kind; $$('[data-kind]').forEach(x => x.setAttribute('aria-pressed', x === b)); list(); save(); };
+    main.oninput = e => { if (e.target.id === 'q') { S.q = e.target.value; table(); save(); } };
+    list(); table();
+  }
+
+  // ---------- Data ----------
+  function data() {
+    const T = Object.fromEntries(ALL.map(k => [k, IRCC.years.map((_, i) => IRCC.prov[k].pnp[i] + IRCC.prov[k].aip[i])]));
+    const ks = C.ranked.slice().sort((a, b) => C.stats[b].total - C.stats[a].total), max = Math.max(...ks.flatMap(k => T[k]));
+    const sum = i => ks.reduce((a, k) => a + T[k][i], 0), r26 = RULES.rounds2026;
+    main.innerHTML = `
+    <section><div class="wrap"><h1 tabindex="-1">Twelve years of PR data</h1><p class="lead" style="margin-top:14px">From IRCC’s open data files, January 2015 to October 2026. Provinces landed ${n0(sum(0))} people through nominee and Atlantic programs in 2015 and ${n0(sum(9))} in 2024.</p>
+      <h2 style="margin-top:34px">People landing by province</h2><div class="scroll"><table class="heat"><caption>Nominee and Atlantic programs together. Darker means more people. 2026 covers January to October.</caption><thead><tr><th>Province</th>${IRCC.years.map(y => `<th>${y}</th>`).join('')}<th>Total</th></tr></thead><tbody>${ks.map(k => `<tr><th scope="row">${provLink(k)}</th>${T[k].map(v => `<td style="background:color-mix(in srgb,var(--red) ${Math.round(Math.sqrt(v / max) * 38)}%,transparent)">${n0(v)}</td>`).join('')}<td><strong>${n0(C.stats[k].total)}</strong></td></tr>`).join('')}</tbody></table></div></div></section>
+    <section><div class="wrap"><h2>Express Entry cut-offs in 2026</h2><p>French speakers were invited with about 100 fewer points than the Canadian Experience Class. The line marks 3 November, when new high-wage points began.</p><div id="c-cut"></div>
+      <details><summary>All ${r26.length} rounds of 2026</summary><div class="scroll"><table><thead><tr><th>Date</th><th>Round</th><th class="n">Invitations</th><th class="n">Cut-off</th></tr></thead><tbody>${r26.map(r => `<tr><td class="num">${day(r.d)}</td><td>${r.t === 'CEC' ? 'Canadian Experience Class' : r.t === 'PNP' ? 'Provincial nominees' : r.t}</td><td class="n">${n0(r.i)}</td><td class="n">${r.c}</td></tr>`).join('')}</tbody></table></div><p class="small">Provincial nominee cut-offs include the 600 points a nomination adds.</p></details></div></section>
+    <section><div class="wrap"><h2>Middle cut-off each year</h2><p>Half of that year’s rounds were lower and half were higher. Gaps are years without that type of round.</p><div id="c-year"></div></div></section>
+    <section><div class="wrap two"><div><h2>Spaces planned for 2027</h2>${RULES.levels.map(([t, v]) => `<div class="sc"><div class="sc-h"><span>${t}</span><b>${n0(v)}</b></div>${meter(v, 100000)}</div>`).join('')}<p class="small" style="margin-top:12px">Canada plans 380,000 new permanent residents a year from 2027 to 2029. The PNP can run from 83,000 to 106,000 in 2027.</p></div>
+      <div><h2>Graduates who became PRs</h2><p>Post-graduation permit holders landing through the nominee or Atlantic program each year, per 100 post-secondary students in the province.</p>${ks.filter(k => C.stats[k].yield !== null).sort((a, b) => C.stats[b].yield - C.stats[a].yield).map(k => `<div class="sc" style="padding:8px 0"><div class="sc-h" style="margin-bottom:5px"><span>${P[k].name}</span><b>${n1(C.stats[k].yield)}</b></div>${meter(C.stats[k].yield, 30)}</div>`).join('')}<p class="small" style="margin-top:12px">Average of 2022 to 2024. Graduates are counted where they landed, which may not be where they studied.</p></div></div></section>`;
+    const cat = r26.filter(r => !['CEC', 'French', 'PNP'].includes(r.t)), pt = r => ({ x: yday(r.d), y: r.c, t: `${day(r.d)}: ${r.t === 'CEC' ? 'Canadian Experience Class' : r.t}`, s: [['Cut-off', r.c], ['Invitations', n0(r.i)]] });
+    plot($('#c-cut'), [['Canadian Experience Class', r26.filter(r => r.t === 'CEC').map(pt), 'c1', 1], ['French speakers', r26.filter(r => r.t === 'French').map(pt), 'c2', 1], ['Job categories', cat.map(pt), 'c3', 0]], { x: [0, 365], y: [150, 600], step: 75, ticks: ['Jan', 'Mar', 'May', 'Jul', 'Sep', 'Nov'].map((m, i) => [yday(String(i * 2 + 1).padStart(2, '0') + '-01'), m]), mark: yday('11-03') });
+    plot($('#c-year'), Object.entries(RULES.cutYears).map(([t, o], i) => [t, Object.entries(o).map(([y, c]) => ({ x: +y, y: c, t: `${t}, ${y}`, s: [['Middle cut-off', c]] })), 'c' + [4, 1, 2][i], 1]), { x: [2014.6, 2026.4], y: [380, 560], step: 30, ticks: [2015, 2017, 2019, 2021, 2023, 2025].map(y => [y, y]), gap: 1 });
+  }
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const day = d => `${+d.slice(3)} ${MON[+d.slice(0, 2) - 1]}`, yday = d => (Date.UTC(2026, +d.slice(0, 2) - 1, +d.slice(3)) - Date.UTC(2026, 0, 1)) / 864e5;
+
+  // ---------- Sources ----------
+  function sources() {
+    main.innerHTML = `<section><div class="wrap"><h1 tabindex="-1">Sources and limits</h1><p class="lead" style="margin-top:14px">Rules were checked on ${RULES.checked}. Landing numbers run to ${IRCC.through}.</p>
+      <h2 style="margin-top:32px">What to be careful about</h2><ul>
+      <li><strong>Four provinces were not read directly.</strong> The official sites of Ontario, Manitoba, Prince Edward Island and Yukon block automated reading. Their rules come from immigration news and consultant pages, and can contain mistakes.</li>
+      <li><strong>Rules scores are opinions.</strong> The statistics are official. The 0 to 10 scores for how open the rules are belong to this guide, with a reason beside each one.</li>
+      <li><strong>Graduates are counted where they landed.</strong> IRCC does not publish the province where each new permanent resident studied.</li>
+      <li><strong>Small numbers are rounded.</strong> IRCC rounds to the nearest 5 and hides counts from 1 to 5, which are treated as 0 here.</li>
+      <li><strong>A calculator is an estimate.</strong> IRCC and the provinces decide the final score from your documents.</li></ul></div></section>
+      ${RULES.sources.map(([t, l]) => `<section><div class="wrap"><h2>${t}</h2><ul>${l.map(([a, u]) => `<li><a href="${u}">${a}</a></li>`).join('')}</ul></div></section>`).join('')}
+      <section><div class="wrap"><h2>Official provincial pages</h2><div class="two">${ALL.map(k => `<div><h3>${P[k].name}</h3><ul>${P[k].links.map(([a, u]) => `<li><a href="${u}">${a}</a></li>`).join('')}</ul></div>`).join('')}</div></div></section>`;
+  }
+
+  // ---------- Charts ----------
+  const tip = $('#tip');
+  function showTip(e, title, rows) {
+    tip.innerHTML = `<b>${esc(title)}</b>${rows.map(([a, b]) => `<span><em style="font-style:normal">${esc(a)}</em>${esc(b)}</span>`).join('')}`; tip.hidden = false;
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, e.clientX + 14)) + 'px'; tip.style.top = Math.max(8, e.clientY - h - 14) + 'px';
+  }
+  const hideTip = () => { tip.hidden = true; };
+  let redraw = [];
+  const live = (el, fn) => { fn(); redraw.push([el, fn]); };
+  const legend = s => s.length > 1 ? `<ul class="legend">${s.map(([t, , c]) => `<li><i style="background:var(--${c})"></i>${t}</li>`).join('')}</ul>` : '';
+  function nice(max) { const p = 10 ** Math.floor(Math.log10(max || 1)); return [1, 2, 2.5, 5, 10].map(m => m * p).find(s => max / s <= 4.5) || 10 * p; }
+
+  function stacked(el, xs, series) {
+    el.innerHTML = `${legend(series)}<div class="chart" role="img" aria-label="Stacked bars by year. The table below has every value."></div><p class="small">2026 covers January to October.${series.length === 1 ? ' ' + series[0][0] + '.' : ''}</p><details><summary>Show as a table</summary><div class="scroll"><table><thead><tr><th>Year</th>${series.map(s => `<th class="n">${s[0]}</th>`).join('')}<th class="n">Total</th></tr></thead><tbody>${xs.map((x, i) => `<tr><th scope="row">${x}${x === 2026 ? ' (to Oct)' : ''}</th>${series.map(s => `<td class="n">${n0(s[1][i])}</td>`).join('')}<td class="n"><strong>${n0(series.reduce((a, s) => a + s[1][i], 0))}</strong></td></tr>`).join('')}</tbody></table></div></details>`;
+    const box = $('.chart', el), tot = xs.map((_, i) => series.reduce((a, s) => a + s[1][i], 0)), st = nice(Math.max(...tot)), top = Math.ceil(Math.max(...tot, 1) / st) * st;
+    live(box, () => {
+      const W = box.clientWidth, H = 300, L = 54, B = 26, T = 22, y = v => T + (H - T - B) * (1 - v / top), step = (W - L) / xs.length, bw = Math.min(46, step * .68);
+      let g = ''; for (let v = 0; v <= top; v += st) g += `<line class="grid" x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 8}" y="${y(v) + 5}" text-anchor="end">${n0(v)}</text>`;
+      const peak = tot.indexOf(Math.max(...tot));
+      xs.forEach((x, i) => {
+        const cx = L + step * (i + .5); let a = 0;
+        series.forEach(([, v, c], j) => { if (!v[i]) return; const y1 = y(a), y0 = y(a + v[i]); a += v[i]; const last = !series.slice(j + 1).some(s => s[1][i]), h = Math.max(1, y1 - y0 - (last ? 0 : 2)), r = last ? Math.min(4, h) : 0, l = cx - bw / 2, t = y1 - h; g += `<path fill="var(--${c})" d="M${l} ${y1}V${t + r}Q${l} ${t} ${l + r} ${t}H${l + bw - r}Q${l + bw} ${t} ${l + bw} ${t + r}V${y1}Z"/>`; });
+        if (i === peak || i === xs.length - 1) g += `<text class="lbl" x="${cx}" y="${y(tot[i]) - 7}" text-anchor="middle">${n0(tot[i])}</text>`;
+        if (W > 620 || i % 2 === 1) g += `<text x="${cx}" y="${H - 6}" text-anchor="middle">${x}</text>`;
+        g += `<rect data-i="${i}" x="${L + step * i}" y="0" width="${step}" height="${H}" fill="transparent"/>`;
+      });
+      box.innerHTML = `<svg height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg>`;
+    });
+    box.onpointermove = box.onpointerdown = e => { const i = e.target.dataset.i; if (i === undefined) return hideTip(); showTip(e, xs[i] + (xs[i] === 2026 ? ', January to October' : ''), [...series.map(s => [s[0], n0(s[1][i])]), ['Total', n0(tot[i])]]); };
+    box.onpointerleave = hideTip;
+  }
+
+  function plot(el, series, o) {
+    el.innerHTML = `${legend(series)}<div class="chart" role="img" aria-label="Cut-off scores over time"></div>`;
+    const box = $('.chart', el); let pts = [];
+    live(box, () => {
+      const W = box.clientWidth, H = 330, L = 42, B = 28, T = 12, R = 10, x = v => L + (W - L - R) * (v - o.x[0]) / (o.x[1] - o.x[0]), y = v => T + (H - T - B) * (1 - (v - o.y[0]) / (o.y[1] - o.y[0]));
+      let g = ''; pts = [];
+      for (let v = o.y[0]; v <= o.y[1]; v += o.step) g += `<line class="grid" x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 8}" y="${y(v) + 5}" text-anchor="end">${v}</text>`;
+      o.ticks.forEach(([v, t]) => { g += `<text x="${x(v)}" y="${H - 6}" text-anchor="middle">${t}</text>`; });
+      if (o.mark) g += `<line x1="${x(o.mark)}" x2="${x(o.mark)}" y1="${T}" y2="${H - B}" stroke="var(--ink)" stroke-width="1.5"/><text x="${x(o.mark) - 7}" y="${H - B - 8}" text-anchor="end">New points</text>`;
+      series.forEach(([, ps, c, line]) => {
+        const q = ps.slice().sort((a, b) => a.x - b.x);
+        if (line) { let path = ''; q.forEach((p, i) => { const jump = !i || (o.gap && p.x - q[i - 1].x > o.gap); path += `${jump ? 'M' : 'L'}${x(p.x)} ${y(p.y)}`; }); g += `<path d="${path}" fill="none" stroke="var(--${c})" stroke-width="2" stroke-linejoin="round"/>`; }
+        q.forEach(p => { g += `<circle cx="${x(p.x)}" cy="${y(p.y)}" r="${line ? 4 : 5.5}" fill="var(--${c})" stroke="var(--bg)" stroke-width="2"/>`; pts.push([x(p.x), y(p.y), p]); });
+      });
+      box.innerHTML = `<svg height="${H}" viewBox="0 0 ${W} ${H}">${g}<circle id="hot" r="8" fill="none" stroke="var(--ink)" stroke-width="2" visibility="hidden"/></svg>`;
+    });
+    box.onpointermove = box.onpointerdown = e => {
+      const b = box.getBoundingClientRect(), mx = e.clientX - b.left, my = e.clientY - b.top; let best = null, bd = 1600;
+      for (const p of pts) { const q = (p[0] - mx) ** 2 + (p[1] - my) ** 2; if (q < bd) { bd = q; best = p; } }
+      const h = $('#hot', box); if (!best) { h.setAttribute('visibility', 'hidden'); return hideTip(); }
+      h.setAttribute('cx', best[0]); h.setAttribute('cy', best[1]); h.setAttribute('visibility', 'visible'); showTip(e, best[2].t, best[2].s);
+    };
+    box.onpointerleave = () => { hideTip(); const h = $('#hot', box); if (h) h.setAttribute('visibility', 'hidden'); };
+  }
+
+  // ---------- Routing ----------
+  const VIEWS = { home, students, calculator, pathways, data, sources };
+  function route(first) {
+    const id = location.hash.slice(1).toLowerCase(), m = id.match(/^province-([a-z]{2})$/), k = m && m[1].toUpperCase();
+    redraw = []; hideTip(); main.onclick = main.oninput = null;
+    const view = k && P[k] ? 'province' : VIEWS[id] ? id : 'home';
+    view === 'province' ? province(k) : VIEWS[view]();
+    $$('#nav a').forEach(a => { const on = a.getAttribute('href') === '#' + (view === 'province' ? 'home' : view); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+    if (first !== true) { scrollTo(0, 0); const h = $('h1', main); if (h) h.focus({ preventScroll: true }); }
+  }
+  let timer; addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(() => redraw.forEach(([el, fn]) => el.isConnected && fn()), 120); });
+  addEventListener('hashchange', route); addEventListener('scroll', hideTip, { passive: true });
+  $('#skip').onclick = e => { e.preventDefault(); main.focus(); };
+
+  function start(saved) {
+    let old = saved && saved.profile ? saved : null;
+    if (!old) try { old = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* storage may be blocked */ }
+    const f = fresh();
+    if (old && old.profile) S = { ...f, ...old, profile: { ...f.profile, ...old.profile }, student: { ...f.student, ...old.student }, weights: { ...f.weights, ...old.weights } };
+    if (S.preset !== 'own' && !C.PRESETS[S.preset]) S.preset = 'all';
+    route(true);
+  }
+  const hot = window.claude && window.claude.hot;
+  if (hot && hot.snapshot) hot.snapshot(() => S);
+  hot && hot.ready ? hot.ready(start) : start((hot && hot.data) || {});
+})();
