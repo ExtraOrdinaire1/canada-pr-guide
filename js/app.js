@@ -251,7 +251,7 @@
   const dl = iso => D(CK.toDay(iso)), offPage = g => !(P[g.prov] && third(g.prov));
   const srcDates = g => offPage(g) ? `We read these rules on <a href="${g.links[0][1]}">the official page</a> on ${dl(g.read)}. ${g.printed ? `The page was last updated on ${dl(g.printed)}.` : 'The page does not say when it was last updated.'}` : `<strong>Not confirmed on the official site.</strong> We read these rules on consultant and news pages on ${dl(g.read)}, because the official site blocks automated reading.`;
   const sinceBox = g => `<h3 style="margin-top:22px">When the rules started</h3>${g.since.length ? `<ul>${g.since.map(([d, t, u]) => `<li><strong>${dl(d)}:</strong> ${lower(t)}. <a href="${u}">Source</a></li>`).join('')}</ul><p class="small">For its other rules the government gives no start date that we could find.</p>` : '<p>The government gives no start date for these rules that we could find.</p>'}`;
-  const plain = id => `<p><a href="p/${id}.html">Plain page to print or send</a></p>`;
+  const plain = id => `<p><a href="${SITE.url}p/${id}.html">Plain page to print or send</a></p>`;
   const guideLink = (id, text) => G.get(id) ? `<a href="#guide-${id}">${text}</a>` : text;
   const byName = ks => ks.slice().sort((a, b) => P[a].name.localeCompare(P[b].name));
   function pnp() {
@@ -543,9 +543,11 @@
     const more = r.good.filter(x => x !== b).slice(0, 4); if (more.length) L.push('', 'Other paths:', ...more.map(x => `- ${full(x)}: ${line(x)}`));
     return [...L, '', `An estimate from my own answers. Rules read ${RULES.checked}. Not legal advice, and not a promise that I would be picked.`, SITE.url].map(strip);
   }
+  // Inside Claude the share menu and downloads are blocked, so only “Copy text” is offered there.
+  const FREE = !window.claude, SEND = FREE && !!navigator.share;
   function openShare() {
     const L = cardText(evaluate()), box = $('#share');
-    box.innerHTML = `<section style="padding-bottom:0;border:0"><div class="wrap narrow"><h2>Share this result</h2><p>This is everything that is shared. Your other answers stay on this device.</p><pre class="msg" id="card">${esc(L.join('\n'))}</pre><div class="btns">${navigator.share ? '<button type="button" class="btn" data-share="send">Send</button>' : ''}<button type="button" class="btn${navigator.share ? ' ghost' : ''}" data-copy="card">Copy text</button><button type="button" class="btn ghost" data-share="image">Save as picture</button></div></div></section>`;
+    box.innerHTML = `<section style="padding-bottom:0;border:0"><div class="wrap narrow"><h2>Share this result</h2><p>This is everything that is shared. Your other answers stay on this device.</p><pre class="msg" id="card">${esc(L.join('\n'))}</pre><div class="btns">${SEND ? '<button type="button" class="btn" data-share="send">Send</button>' : ''}<button type="button" class="btn${SEND ? ' ghost' : ''}" data-copy="card">Copy text</button>${FREE ? '<button type="button" class="btn ghost" data-share="image">Save as picture</button>' : ''}</div></div></section>`;
     box.scrollIntoView({ block: 'start' });
   }
   function shareClick(e) {
