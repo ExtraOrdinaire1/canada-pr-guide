@@ -126,13 +126,14 @@ Thank you for your time,
 
   // How often each program picked people in 2026: n rounds, typical days between rounds (median), longest gap, first round of the year.
   // decide = days the province takes to decide, where it publishes that. Counted from the provinces' own lists of rounds up to 18 December 2026.
-  const AEE = { gap: 5, max: 35, n: 47, first: '01-29' }, NBS = { gap: 45, max: 118, n: 7, first: '02-11' };
+  // Alberta draws by sector, so each pathway has its own pace. ab-ee takes the longest gap of its three sectors.
+  const NBS = { gap: 45, max: 118, n: 7, first: '02-11' };
   const pace = {
     'ab-opp': { gap: 18, max: 36, n: 18, first: '02-02', decide: 68 }, 'ab-rural': { gap: 22, max: 44, n: 15, first: '02-10', decide: 32 }, 'ab-tour': { gap: 62, max: 118, n: 5, first: '02-24', decide: 35 },
-    'ab-health': { gap: 13, max: 44, n: 19, first: '01-26', decide: 26 }, 'ab-ee': { ...AEE, decide: 51 }, 'ab-tech': { ...AEE, decide: 47 }, 'ab-police': { ...AEE, decide: 51 },
-    'bc-sw': { gap: 28, max: 37, n: 17, decide: 91 }, 'bc-health': { gap: 0, decide: 91 },
+    'ab-health': { gap: 36, max: 71, n: 9, first: '01-27', decide: 26 }, 'ab-ee': { gap: 35, max: 97, n: 9, first: '02-17', decide: 51 }, 'ab-tech': { gap: 23, max: 33, n: 11, first: '01-29', decide: 47 }, 'ab-police': { gap: 49, max: 78, n: 6, first: '02-06', decide: 51 },
+    'bc-sw': { gap: 28, max: 37, n: 9, decide: 91 }, 'bc-health': { gap: 0, decide: 91 },
     'nb-exp': NBS, 'nb-grad': NBS, 'nb-prio': NBS, 'nb-ee': { gap: 56, max: 92, n: 7, first: '02-02' }, 'nb-fr': { gap: 52, max: 87, n: 7, first: '02-02' },
-    NL: { gap: 8, max: 30, n: 30, first: '03-06', left: 122 }, NS: { gap: 30, max: 31, n: 11 }, NT: { gap: 62, max: 92, n: 5, first: '01-20' }, PE: { gap: 28, max: 35, n: 14, first: '01-15' },
+    NL: { gap: 8, max: 30, n: 30, first: '03-06', left: 122 }, NS: { gap: 30, max: 31 }, NT: { gap: 62, max: 92, n: 5, first: '01-20' }, PE: { gap: 28, max: 35, n: 14, first: '01-15' },
     MB: { gap: 14, max: 28, n: 25 }, ON: { gap: 30, max: 158, n: 1, guess: 1 }, YT: { gap: 0, windows: ['01-19', '07-06'], n: 2, guess: 1 }, SK: { gap: 0, before: [28, 42], decide: 14, slow: 112 },
     aip: { gap: 33, max: 50, n: 6 }, rcip: { gap: 0, guess: 1 }, fcip: { gap: 0, guess: 1 }, 'qc-1': { gap: 35, max: 60, guess: 1, decide: 240 }, 'qc-2': { gap: 35, max: 60, guess: 1, decide: 240 }, 'qc-3': { gap: 35, max: 60, guess: 1, decide: 240 },
     cec: { gap: 14, max: 55, n: 19 }, french: { gap: 21, max: 58, n: 14 },

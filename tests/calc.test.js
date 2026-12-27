@@ -179,5 +179,6 @@ test('Permit planner puts dates in order and compares them with the day the perm
   eq(at({ where: 'work' }, 'ns-sw').safe[0], at({}, 'ns-sw').safe[0]); // an offer is enough there, so no new permit is needed first
   const moved = plan({ where: 'work' }, '2028-12-31').list.filter(x => x.best[0][0].includes('LMIA')); ok(moved.length > 0); moved.forEach(x => { ok(x.local, x.id); ok(x.best[0][1] - r.now >= 100, x.id); }); // work in the province first means a new permit first
   eq(plan({ tie: 'spouse' }, '2027-12-31').list.some(x => x.id === 'spouse'), true);
+  for (const [k, x] of Object.entries(H.pace)) ok(!x.max || x.max >= x.gap, k); // the longest gap is never shorter than the usual one
   for (const k of Object.keys(H.pace)) ok(R.prov[k] || G.get(k), k); for (const [k] of H.left) ok(R.prov[k], k);
 });
