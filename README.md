@@ -1,6 +1,12 @@
 # Canada PR by province
 
-A guide to permanent residence in Canada. It ranks all 11 provincial and territorial nominee programs, explains how to apply, and works out your score.
+A guide to permanent residence in Canada. It has:
+
+- all 11 provincial and territorial nominee programs, ranked
+- a step-by-step guide with a checklist for every PNP program
+- a search that ranks the provinces for any TEER level, NOC code or job title
+- a student planner for staying or moving
+- score calculators for Express Entry and six provincial grids
 
 **Information, not legal advice.** This is not a government website. Rules were checked on 26 December 2026 and change often. Confirm on the official page, or with a licensed consultant (RCIC) or lawyer, before you apply or pay anyone.
 
@@ -14,9 +20,11 @@ What you type in the calculator stays in your own browser. It is not sent anywhe
 
 | File | What it holds |
 |---|---|
-| `js/data-rules.js` | Program rules, cut-offs, dates and sources, entered by hand |
+| `js/data-guides.js` | The step-by-step guide for every program |
+| `js/data-rules.js` | Province facts, cut-offs, dates and sources, entered by hand |
 | `js/data-ircc.js` | Government statistics, 2015 to October 2026, made by the script below |
-| `js/calc.js` | All scoring, matching and ranking |
+| `js/data-noc.js` | Every official job code with example titles, made by `tools/build_noc.py` |
+| `js/calc.js` | All scoring, matching and ranking, with the job lists each province publishes |
 | `js/app.js`, `css/site.css` | The pages and their look |
 | `tests/calc.test.js` | Checks on the scoring |
 
@@ -33,5 +41,5 @@ Check the scoring after any change (needs Node.js 18 or later):
 ## Limits
 
 - The official sites of Ontario, Manitoba, Prince Edward Island and Yukon blocked automated reading. Their rules come from immigration news and consultant pages and can contain mistakes.
-- The 0 to 10 scores for how open each province's rules are, used in the ranking, are this guide's own opinion. The reasons are shown on the site.
-- Statistics come from IRCC and Statistics Canada open data. IRCC rounds to the nearest 5.
+- The 0 to 10 scores for how open each province's rules are, and the method behind the TEER ranking, are this guide's own opinion. Both are explained on the site.
+- Statistics and job codes come from IRCC and Statistics Canada open data. IRCC rounds to the nearest 5.

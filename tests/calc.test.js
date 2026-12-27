@@ -1,7 +1,7 @@
 // Run with: node --test tests/calc.test.js
 const { test } = require('node:test');
 const eq = require('node:assert/strict').equal, ok = require('node:assert/strict').ok;
-const C = require('../js/calc.js'), R = require('../js/data-rules.js'), { IRCC } = require('../js/data-ircc.js');
+const C = require('../js/calc.js'), R = require('../js/data-rules.js'), { IRCC } = require('../js/data-ircc.js'), G = require('../js/data-guides.js'), N = require('../js/data-noc.js');
 const lang = n => ({ test: 'clb', r: n, w: n, l: n, s: n });
 const blank = { ...C.DEFAULT, studyProv: '', studyLen: '0', offer: '', jobMonths: 0, canMonths: 0, forYears: 0, live: 'XX', permit: 'none', edu: 'none', cert: false, ...lang(0), wage: 0, income: 0, noc: '65201', age: 60 };
 const find = (p, id) => C.match(p).list.find(x => x.id === id);
@@ -41,7 +41,8 @@ test('Provincial grid maximums', () => {
   eq(at('ON').total, 132); eq(at('SK').total, 110); eq(at('BC').total, 200);
   eq(at('AB').total, 94); // the last 6 points need a tourism, police or endorsed rural offer
   eq(at('MB').total, 1000);
-  for (const k of ['ON', 'BC', 'AB', 'SK', 'MB']) { const g = C.grids[k](blank); ok(g.total >= 0 && g.total <= 20, k + ' blank ' + g.total); }
+  eq(C.grids.NT({ ...top, studyProv: 'NT', offer: 'NT', live: 'NT', relative: 'NT', jobMonths: 36, noc: '72404', age: 30 }).total, 785); // TEER 2 trade: 40 less for job level, 20 less for unrelated education
+  for (const k of ['ON', 'BC', 'AB', 'SK', 'MB', 'NT']) { const g = C.grids[k](blank); ok(g.total >= 0 && g.total <= 20, k + ' blank ' + g.total); }
 });
 test('Test scores convert to CLB', () => {
   eq(C.toClb('ielts', 2, 8), 9); eq(C.toClb('ielts', 2, 7.5), 8); eq(C.toClb('ielts', 0, 6), 7); eq(C.toClb('ielts', 0, 3), 0);
@@ -82,10 +83,51 @@ test('Ranking is stable and complete', () => {
   eq(C.rank({ rate: 100 })[0].k, 'PE'); eq(C.rank({ size: 100 })[0].k, 'ON');
 });
 test('Data tables are complete', () => {
-  for (const [k, p] of Object.entries(R.prov)) { ok(p.streams.length && p.steps.length && p.links.length, k); p.streams.forEach(s => { eq(s.length, 4); ok(['open', 'limited', 'full', 'paused', 'closed'].includes(s[3]), k + s[0]); }); eq(IRCC.prov[k].pnp.length, 12); }
+  for (const [k, p] of Object.entries(R.prov)) { ok((k === 'NU' ? p.streams : G.of(k)).length && p.steps.length && p.links.length, k); eq(IRCC.prov[k].pnp.length, 12); }
   eq(R.rounds2026.length, 73); eq(R.rounds2026.at(-1).n, 389); R.rounds2026.forEach((r, i) => { eq(r.n, 461 - i); ok(r.c > 100 && r.i > 0); });
-  const all = R.high.flat(); eq(new Set(all).size, all.length); [...all, ...R.cats.flatMap(c => c.codes), ...R.noc.map(n => n[0])].forEach(c => ok(/^\d{5}$/.test(c), c));
+  const all = R.high.flat(); eq(new Set(all).size, all.length); [...all, ...R.cats.flatMap(c => c.codes)].forEach(c => ok(N.some(n => n.code === c), 'not a real NOC: ' + c));
+  for (const [k, l] of Object.entries(C.JOBS)) l.forEach(c => ok(N.some(n => n.code === c), k + ' ' + c));
+  eq(N.length, 516);
   R.paths.forEach(p => { eq(p.length, 7); ok(p[6].startsWith('https://')); });
   const cec = R.rounds2026.filter(r => r.t === 'CEC'); eq(cec.length, 19); eq(cec.reduce((a, r) => a + r.i, 0), 63750);
   const fr = R.rounds2026.filter(r => r.t === 'French'); eq(fr.length, 14); eq(fr.reduce((a, r) => a + r.i, 0), 69500);
+});
+test('Every guide is complete and every matched route has one', () => {
+  const ids = G.list.map(g => g.id); eq(new Set(ids).size, ids.length);
+  for (const g of G.list) {
+    ok(R.prov[g.prov] || ['ATL', 'RUR'].includes(g.prov), g.id); ok(['open', 'limited', 'full', 'paused', 'closed', 'soon'].includes(g.status), g.id); ok(['job', 'none', 'biz'].includes(g.offer), g.id);
+    ok(g.name && g.who && g.short && g.need.length && g.steps.length && (g.after === 'both' || G.after[g.after]), g.id); g.links.forEach(l => ok(l[1].startsWith('https://'), g.id)); ok(!/[.;]$/.test(g.short), g.id + ' short ends with a stop');
+    if (!['closed', 'paused', 'limited'].includes(g.status) && g.offer !== 'biz') ok(g.need.length >= 2 && g.steps.length >= 3, g.id);
+    ok(!/undefined/.test(JSON.stringify(g)), g.id);
+  }
+  const seen = new Set();
+  for (const n of N) for (const permit of ['pgwp', 'work', 'none']) for (const x of C.match({ ...C.DEFAULT, noc: n.code, permit, fr: 7, cert: true }).list) seen.add(x.id);
+  for (const id of seen) ok(ids.includes(id) || /^(cec|fsw|fst|french|spouse|cat-)/.test(id), 'no guide for ' + id);
+  for (const k of C.ranked) ok(G.of(k).length >= 4, k);
+});
+test('Job lists agree with the guides', () => {
+  const t = (k, id) => C.JOBS[k].forEach(c => ok(G.get(id).teer.includes(+c[1]), id + ' ' + c));
+  t('skHealth', 'sk-health'); t('skFarm', 'sk-farm'); t('skTech', 'sk-tech'); t('nsBuild', 'ns-build'); t('abTour', 'ab-tour'); t('abHealth', 'ab-health');
+  eq(C.JOBS.nsBuild.length, 22); eq(C.JOBS.bcBuild.length, 9); eq(C.JOBS.bcCare.length + C.JOBS.bcVet.length + 1 + 2, 36); // the province counts 36 care jobs
+  eq(R.rounds2026.filter(r => r.t === 'PNP').length, 23);
+});
+test('Province rules by occupation', () => {
+  const p = { ...C.DEFAULT, studyProv: '', permit: 'work', canMonths: 24, jobMonths: 12, live: 'BC', offer: 'BC' };
+  eq(find({ ...p, noc: '12200' }, 'bc-sw').status, 'no'); eq(find({ ...p, noc: '72200' }, 'bc-sw').status, 'yes'); eq(find({ ...p, noc: '33102' }, 'bc-health').status, 'yes');
+  const sk = { ...p, live: 'SK', offer: 'SK' };
+  eq(find({ ...sk, noc: '32101' }, 'sk-offer').status, 'no'); eq(find({ ...sk, noc: '32101' }, 'sk-health').status, 'yes'); eq(find({ ...sk, noc: '73300' }, 'sk-offer').status, 'no'); eq(find({ ...sk, noc: '73300' }, 'sk-work').status, 'yes');
+  eq(find({ ...sk, noc: '21232', permit: 'pgwp', studyProv: 'ON', jobMonths: 5 }, 'sk-offer').status, 'near'); eq(find({ ...sk, noc: '63210' }, 'sk-offer').status, 'no');
+  eq(find({ ...sk, noc: '85100', canMonths: 0 }, 'sk-farm').status, 'yes');
+  const ab = { ...p, live: 'AB', offer: 'AB' };
+  eq(find({ ...ab, noc: '85101' }, 'ab-opp').status, 'no'); eq(find({ ...ab, noc: '72200', permit: 'open' }, 'ab-opp').status, 'no'); eq(find({ ...ab, noc: '65200' }, 'ab-tour').status, 'yes');
+  eq(find({ ...p, offer: 'NB', live: 'NB', noc: '14400' }, 'aip').status, 'no'); eq(find({ ...p, offer: 'NS', live: 'NS', noc: '14400' }, 'aip').status, 'yes');
+});
+test('TEER search', () => {
+  eq(C.findNoc('4').teer, 4); eq(C.findNoc('TEER 2').teer, 2); eq(C.findNoc('barista').jobs[0].code, '65201'); eq(C.findNoc('65201').jobs[0].code, '65201'); eq(C.findNoc('truck driver').jobs[0].code, '73300'); eq(C.findNoc('zzzz').jobs.length, 0);
+  for (let teer = 0; teer < 6; teer++) for (const sit of ['pgwp', 'work', 'open', 'abroad']) for (const exp of ['0', '1', '5']) {
+    const r = C.teerRank({ teer, sit, study: 'ON', exp, clb: '7' }); eq(r.rows.length, 11); ok(r.rows[0].best, `${teer} ${sit}`);
+    r.rows.forEach((x, i) => { ok(x.score >= 0 && x.score <= 100, x.k + x.score); ok(!i || r.rows[i - 1].score >= x.score); x.routes.forEach(y => ok(G.get(y.id), y.id)); });
+  }
+  for (const n of N) { const r = C.teerRank({ noc: n.code, sit: 'pgwp', study: 'ON', exp: '1', clb: '7' }); eq(r.teer, +n.code[1]); ok(r.rows[0].best, n.code); }
+  const nb = C.teerRank({ noc: '65100', sit: 'work', exp: '1', clb: '7' }).rows.find(x => x.k === 'NB'); ok(!nb.routes.some(x => x.id.startsWith('nb-')));
 });
