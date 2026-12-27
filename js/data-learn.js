@@ -97,7 +97,7 @@ const LEARN = (() => {
     ['Can I apply to more than one province?', 'You can often register interest in more than one, but you must honestly plan to live in the province you choose. Some provinces refuse people who already have an application or nomination elsewhere, so read the rules before you send a second full application.', null],
     ['Which is faster, Express Entry or a regular nomination?', 'Express Entry. IRCC takes about 7 months for nominees who use it and about 13 months for those who do not.', ['IRCC processing times', CA + 'services/application/check-processing-times.html']],
     ['Can I keep working while I wait?', 'Often, yes. After IRCC confirms it received your PR application, you may be able to get a bridging open work permit. Your nomination must not restrict which employer you work for. If it does, ask the province for a work permit support letter.', ['Bridging open work permit', CA + 'services/work-canada/pr-work-permits/bridging.html']],
-    ['What if my work permit ends soon?', 'Apply to extend it before it ends, so you can usually stay and keep working while you wait. A profile in Express Entry or a provincial pool does not extend your permit.', ['Bridging open work permit', CA + 'services/work-canada/pr-work-permits/bridging.html']],
+    ['What if my work permit ends soon?', 'Apply to extend it before it ends, so you can usually stay and keep working while you wait. A profile in Express Entry or a provincial pool does not extend your permit. Enter your date on the My permit page to see which programs still fit.', ['Extend a work permit', CA + 'services/work-canada/permit/temporary/extend/apply.html']],
     ['Can I change jobs after I am nominated?', 'Ask the province first. Most nominations are tied to your job. If you lose or leave the job, the province can withdraw the nomination, and IRCC will then refuse your PR application.', ['IRCC instructions on nominees', CA + 'corporate/publications-manuals/operational-bulletins-manuals/permanent-residence/economic-classes/provincial-nominees/examination-granting-permanent-residence-provincial-nominee.html']],
     ['Can I move to another province after I get PR?', 'Permanent residents have the right to live anywhere in Canada. But you must truly plan to live in the province that nominated you when you apply and when you land. Leaving at once can look like you were not honest, so keep proof of your real plans and get advice first.', null],
     ['Can my family come with me?', 'Yes. Your spouse or partner and your dependent children can be on the same application. You must list them all, even if they are not coming, and they need a medical exam too.', ['Medical exams', CA + 'services/application/medical-police/medical-exams/requirements-permanent-residents.html']],
@@ -124,6 +124,52 @@ Thank you for your time,
 [Your name]
 [Phone and email]`;
 
-  return { terms, times, ircc, irccId, decide, fee, cost, employer, jobLinks, levels, faq, message };
+  // How often each program picked people in 2026: n rounds, typical days between rounds (median), longest gap, first round of the year.
+  // decide = days the province takes to decide, where it publishes that. Counted from the provinces' own lists of rounds up to 18 December 2026.
+  const AEE = { gap: 5, max: 35, n: 47, first: '01-29' }, NBS = { gap: 45, max: 118, n: 7, first: '02-11' };
+  const pace = {
+    'ab-opp': { gap: 18, max: 36, n: 18, first: '02-02', decide: 68 }, 'ab-rural': { gap: 22, max: 44, n: 15, first: '02-10', decide: 32 }, 'ab-tour': { gap: 62, max: 118, n: 5, first: '02-24', decide: 35 },
+    'ab-health': { gap: 13, max: 44, n: 19, first: '01-26', decide: 26 }, 'ab-ee': { ...AEE, decide: 51 }, 'ab-tech': { ...AEE, decide: 47 }, 'ab-police': { ...AEE, decide: 51 },
+    'bc-sw': { gap: 28, max: 37, n: 17, decide: 91 }, 'bc-health': { gap: 0, decide: 91 },
+    'nb-exp': NBS, 'nb-grad': NBS, 'nb-prio': NBS, 'nb-ee': { gap: 56, max: 92, n: 7, first: '02-02' }, 'nb-fr': { gap: 52, max: 87, n: 7, first: '02-02' },
+    NL: { gap: 8, max: 30, n: 30, first: '03-06', left: 122 }, NS: { gap: 30, max: 31, n: 11 }, NT: { gap: 62, max: 92, n: 5, first: '01-20' }, PE: { gap: 28, max: 35, n: 14, first: '01-15' },
+    MB: { gap: 14, max: 28, n: 25 }, ON: { gap: 30, max: 158, n: 1, guess: 1 }, YT: { gap: 0, windows: ['01-19', '07-06'], n: 2, guess: 1 }, SK: { gap: 0, before: [28, 42], decide: 14, slow: 112 },
+    aip: { gap: 33, max: 50, n: 6 }, rcip: { gap: 0, guess: 1 }, fcip: { gap: 0, guess: 1 }, 'qc-1': { gap: 35, max: 60, guess: 1, decide: 240 }, 'qc-2': { gap: 35, max: 60, guess: 1, decide: 240 }, 'qc-3': { gap: 35, max: 60, guess: 1, decide: 240 },
+    cec: { gap: 14, max: 55, n: 19 }, french: { gap: 21, max: 58, n: 14 },
+  };
+  // LMIA averages in business days for November 2026, and the advertising that comes first, in calendar days.
+  const lmia = { high: 108, low: 80, pr: 188, talent: 9, farm: 19, season: 13, ads: [14, 56] };
+
+  // What each province says about time left on your permit: [province, rule, source, official page read].
+  const L = 'https://www.gov.nl.ca/immigration/', AL = 'https://www.alberta.ca/';
+  const left = [
+    ['NL', 'Your permit must have at least 4 months left when you apply.', L + 'immigrating-to-newfoundland-and-labrador/provincial-nominee-program/applicants/skilled-worker/', 1],
+    ['AB', 'For Alberta Opportunity you need a valid permit when you apply and when you are assessed. Maintained status does not count.', AL + 'aaip-alberta-opportunity-stream-eligibility', 1],
+    ['SK', 'Food, hotel, retail and trucking workers can be put forward only with 6 months or less left on their permit. Other jobs have no such rule.', 'https://www.saskatchewan.ca/residents/moving-to-saskatchewan/live-in-saskatchewan/by-immigrating/saskatchewan-immigrant-nominee-program/browse-sinp-programs/applicants-with-saskatchewan-experience/applicants-with-existing-work-permit', 1],
+    ['NS', 'In July 2026 it widened selection for people whose permits end in 2026 or earlier, if they had applied by 30 June 2026. Permit end dates can also affect the order files are processed.', 'https://liveinnovascotia.com/resources/update-nova-scotia-nominee-program-and-atlantic-immigration-program-2026-selection', 1],
+    ['BC', 'It will not nominate you if you are out of status and did not apply to restore it within 90 days.', 'https://www.welcomebc.ca/immigrate-to-b-c/bc-pnp-si-program-guide-pdf', 1],
+    ['ON', 'You need valid status if you are in Canada. Maintained status is accepted.', 'https://avalvisa.com/en/blog/oinp-workforce-priority/', 0],
+    ['NB', 'You are responsible for keeping your permission to work at all times.', 'https://www.gnb.ca/en/topic/family-home-community/immigration/provincial-nominee-program.html', 1],
+    ['NT', 'You need a valid work permit to enter the draw.', 'https://www.immigratenwt.ca/skilled-worker', 1],
+    ['MB', 'Workers who already hold a Manitoba support letter from 2024 or 2025 can apply for an open permit of up to 2 years, until 31 December 2027.', CA + 'services/work-canada/special-instructions/support-letter.html', 1],
+    ['QC', 'Since 13 May 2026 it puts workers whose permits have ended or will end soon first in line.', 'https://www.quebec.ca/en/immigration/permanent/skilled-workers/skilled-worker-selection-program/applying', 1],
+  ];
+  // Ways to keep working while PR is under way: [title, what it is, who for, link].
+  const W = CA + 'services/work-canada/';
+  const keep = [
+    ['Apply for your post-graduation permit', 'You have 180 days after your school confirms that you finished. Apply before your study permit ends if you can, so you may work while you wait.', ['study'], [['Post-graduation permit', CA + 'services/study-canada/work/after-graduation/eligibility.html']]],
+    ['Send your next permit application before the last day', 'If IRCC gets your application to extend or change your work permit before it ends, you can stay and keep working under the same conditions until it decides. IRCC says to apply at least 30 days early. In-Canada extensions took about 118 days in December 2026.', ['work', 'pgwp', 'open'], [['How to extend', W + 'permit/temporary/extend/apply.html']]],
+    ['Use the two-week rule if the LMIA is late', 'If your employer has sent a complete LMIA application but has no answer, you can still apply to extend when your permit has 2 weeks or less left.', ['work', 'pgwp', 'open'], [['How to extend', W + 'permit/temporary/extend/apply.html']]],
+    ['Nominee work permit', 'Once a province nominates you, it can give you a support letter for a permit tied to your employer. No LMIA is needed.', ['work', 'pgwp', 'open', 'study'], [['IRCC bulletin 699', CA + 'corporate/publications-manuals/operational-bulletins-manuals/bulletins-2026/699.html']]],
+    ['Bridging open work permit', 'After you send your PR application as a nominee, you can ask for an open permit. Until 31 December 2027 you do not have to wait for IRCC’s receipt letter. The email that confirms you applied, plus proof you paid, is enough.', ['work', 'pgwp', 'open', 'study'], [['Bridging permit', W + 'pr-work-permits/bridging.html'], ['IRCC bulletin 699', CA + 'corporate/publications-manuals/operational-bulletins-manuals/bulletins-2026/699.html']]],
+    ['Atlantic program work permit', 'With an offer from a designated employer and a referral letter from the province, you can get a 2-year permit for that employer. Your spouse can ask for an open permit.', ['work', 'pgwp', 'open', 'study'], [['Atlantic work permit', CA + 'services/immigrate-canada/atlantic-immigration/how-to-immigrate/temporary-work-permit.html']]],
+    ['Open permit through your spouse or partner', 'Some spouses and partners of foreign workers in Canada can get an open permit. Check if yours qualifies.', ['work', 'pgwp', 'study'], [['Permits for family members', W + 'special-instructions/spouses-dependent-children.html']]],
+    ['Stay as a visitor', 'You can apply for a visitor record to stay in Canada, but you must stop working.', ['work', 'pgwp', 'open', 'study'], [['Visitor record', CA + 'services/visit-canada/extend-stay.html']]],
+    ['Restore your status', 'If your permit has already ended, you have 90 days to apply to restore it. You cannot work while you wait. The fee is $405.50 with a new work permit.', ['work', 'pgwp', 'open', 'study'], [['Restore your status', W + 'restore.html']]],
+  ];
+  // From IRCC's briefing to Parliament, 23 March 2026. These groups overlap, so they are not parts of one total.
+  const people = { date: '31 January 2026', rows: [['Temporary workers in Canada', 1481590], ['People on a post-graduation permit', 488026], ['Spouses and dependants on open permits', 196803], ['People working while they wait for PR', 167000]], src: CA + 'corporate/transparency/committees/cimm-mar-23-2026/temporary-foreign-workers.html' };
+
+  return { pace, lmia, left, keep, people, terms, times, ircc, irccId, decide, fee, cost, employer, jobLinks, levels, faq, message };
 })();
 if (typeof module !== 'undefined') module.exports = LEARN;

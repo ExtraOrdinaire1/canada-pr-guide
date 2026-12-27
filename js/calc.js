@@ -273,7 +273,7 @@ const CALC = (() => {
       const status = hard.length ? 'no' : miss.length ? 'near' : 'yes';
       const sc = o.score ? { value: o.score.total, cut: o.score.cut, max: o.score.max, label: o.score.label } : null;
       if (sc && o.cut !== undefined) { sc.cut = o.cut; sc.label = o.label; }
-      out.push({ id, name, prov, status, miss: (hard.length ? hard : miss).map(c => c.text), wait: Math.max(0, ...miss.map(c => c.wait)), need: miss.length, there: d.permit === 'none' && miss.some(c => c.there), note: o.note || '', score: sc, sel: o.sel || 2 });
+      out.push({ id, name, prov, status, miss: (hard.length ? hard : miss).map(c => c.text), wait: Math.max(0, ...miss.map(c => c.wait)), need: miss.length, local: miss.some(c => c.there), there: d.permit === 'none' && miss.some(c => c.there), note: o.note || '', score: sc, sel: o.sel || 2 });
     };
     const cecLang = d.teer <= 1 ? 7 : 5, C = scores.crs, ee = o => ({ score: { total: C.total, cut: o[0], max: 1200, label: o[1] }, ...o[2] });
 
@@ -571,6 +571,60 @@ const CALC = (() => {
     return { p, teer, best, back, routes, crs: m.scores.crs.total, fed, here };
   }
 
-  return { myPlan, teerRank, findNoc, JOBS, DEFAULT, TESTS, FIELDS, LEVELS, plan, derive, crs, fsw, grids, match, advise, toClb, stats, ranked, rank, parts, MEASURES, PRESETS, is };
+  // Permit planner: put real dates on each route and compare them with the day the permit ends. All dates are whole days (UTC).
+  const H = typeof LEARN !== 'undefined' ? LEARN : require('./data-learn.js');
+  const DAY = 864e5, toDay = t => { const [y, m, d] = t.split('-').map(Number); return Date.UTC(y, m - 1, d) / DAY; }, yearOf = n => new Date(n * DAY).getUTCFullYear(), M30 = 30.44;
+  // Our own planning numbers, used only where nobody publishes one. Provinces that do publish take 2 weeks to 3 months.
+  const GUESS = { job: [30, 90], decide: [60, 120], papers: [14, 30], send: [14, 30], receipt: [30, 90] };
+  const LMIA_WAIT = [H.lmia.ads[0] + Math.round(H.lmia.low * 7 / 5), H.lmia.ads[1] + Math.round(H.lmia.high * 7 / 5)];
+  const pace = x => H.pace[x.id] || H.pace[x.prov] || null;
+  function schedule(x, w, p, today, end) {
+    const capped = x.prov === 'SK' && x.sel === 3; // food, hotel, retail and trucking: set intakes, and 6 months or less left on the permit
+    const pc = capped ? { ...pace(x), windows: ['01-12', '05-12', '09-12'] } : pace(x) || { gap: 0 }, g = G.get(x.id), steps = [[], []], at = [today, today], fed = x.prov === 'CA';
+    const add = (label, a, b, fact) => { at[0] += a; at[1] += b; steps[0].push([label, at[0], fact]); steps[1].push([label, at[1], fact]); };
+    const wait = Math.round(x.wait * M30), newJob = g && g.offer === 'job' && p.offer !== x.prov && !(x.prov === 'ATL' && ATL.includes(p.offer));
+    if (x.id === 'spouse') { add('Send the sponsorship and PR application', 30, 60, 0); add('Get IRCC’s receipt, then ask for an open work permit', ...GUESS.receipt, 0); }
+    else {
+      if (newJob) {
+        if (w.where === 'work' && x.local) add('Find a new employer and get an LMIA and a new permit', GUESS.job[0] + LMIA_WAIT[0], GUESS.job[1] + LMIA_WAIT[1], 0);
+        else add(x.prov === 'ATL' ? 'Find a job with a designated employer' : x.prov === 'RUR' ? 'Find a job with a designated employer in the community' : x.id === 'ab-rural' ? 'Find a full-time job in a designated community' : 'Find a full-time job in the province', ...GUESS.job, 0);
+      }
+      if (wait > 0) { const left = x.local && newJob ? [wait, wait] : [Math.max(0, wait - (at[0] - today)), Math.max(0, wait - (at[1] - today))]; add(fed ? 'Reach 1 year of skilled work' : `Finish the ${x.wait} months of work it asks for`, ...left, 1); }
+      if (x.id === 'ab-rural') add('Get the community’s endorsement letter', 14, 45, 0);
+      if (pc.windows) { const next = n => { for (let y = yearOf(n); ; y++) for (const t of pc.windows) { const d = toDay(`${y}-${t}`); if (d >= n) return d; } }; const soon = capped ? end - 183 : 0, a = next(Math.max(at[0] + 7, soon)), b = next(Math.max(at[1] + 7, soon, a + 1)); add(capped ? 'Employer applies in a set intake (January, May and September)' : 'Employer applies in the next intake (2026 dates repeated)', a - at[0], b - at[1], 0); }
+      if (pc.before) add('Province approves the job (Employer Position Assessment)', ...pc.before, 1);
+      if (pc.gap) {
+        const first = n => { const y = yearOf(n), f = pc.first && y > 2026 ? toDay(`${y}-${pc.first}`) : 0; return Math.max(n, f); };
+        const a = first(at[0] + pc.gap), b = Math.max(first(at[1] + pc.max + pc.gap), a);
+        add(fed ? 'Be invited in an Express Entry round' : 'Be picked in a round', a - at[0], b - at[1], pc.guess ? 0 : 1);
+      }
+      if (fed) { add('Send the PR application', 30, 60, 1); add('Get IRCC’s receipt, then ask for a bridging permit', ...GUESS.receipt, 0); }
+      else {
+        steps[0].apply = at[0]; steps[1].apply = at[1];
+        if (!['rcip', 'fcip'].includes(x.id)) add('Send the full application', ...GUESS.papers, 0);
+        const known = pc.decide; add(x.prov === 'QC' ? 'Quebec issues the selection certificate' : x.prov === 'RUR' ? 'Community recommends you' : x.prov === 'ATL' ? 'Province endorses you' : 'Province nominates you', known || GUESS.decide[0], pc.slow || (known ? Math.round(known * 1.5) : GUESS.decide[1]), known && !pc.guess ? 1 : 0);
+        steps[0].win = at[0]; steps[1].win = at[1];
+        add(x.prov === 'ATL' || x.prov === 'RUR' ? 'Ask for the program’s work permit' : 'Send the PR application and ask for a nominee or bridging permit', ...GUESS.send, 0);
+      }
+    }
+    const months = x.id === 'spouse' ? 27 : x.id === 'cec' ? 6 : x.id === 'french' ? 6 : (H.irccId[x.id] || H.ircc[g.after] || [null])[0];
+    return { best: steps[0], slow: steps[1], safe: at, win: [steps[0].win || at[0], steps[1].win || at[1]], pr: months ? at[0] + Math.round(months * M30) : null, prSlow: months ? at[1] + Math.round((g && g.after === 'both' ? 13 : months) * M30) : null, left: pc.left || 0 };
+  }
+  function permitPlan(w, expiry, today) {
+    const end = toDay(expiry), now = toDay(today), r = myPlan(w), out = [];
+    for (const x of r.routes) {
+      if (['qc-4'].includes(x.id)) continue;
+      const s = schedule(x, w, r.p, now, end), early = i => s.left && x.prov === 'NL' && s[i ? 'slow' : 'best'].apply + s.left > end;
+      const ok = i => s.safe[i] <= end && !early(i);
+      const status = ok(1) ? 'safe' : ok(0) ? 'tight' : 'late';
+      out.push({ ...x, ...s, status, short: Math.max(0, s.safe[0] - end), early: early(0), spare: [end - s.safe[0], end - s.safe[1]] });
+    }
+    const order = { safe: 0, tight: 1, late: 3 }, key = x => (order[x.status] + (x.sel === 3 ? 2 : 0)) * 1e5 + x.safe[0] + (r.here && !x.here && x.prov !== 'CA' ? 30 : 0);
+    out.sort((a, b) => key(a) - key(b));
+    const ads = H.lmia.ads[0], lm = w.teer <= 3 || (w.noc && +w.noc[1] <= 3) ? H.lmia.high : H.lmia.low;
+    return { end, now, days: end - now, list: out, best: out[0] || null, plan: r, lmiaStart: [end - ads - Math.round(H.lmia.low * 7 / 5), end - ads - Math.round(H.lmia.high * 7 / 5)], ask30: end - 30, two: end - 14, restore: end + 90, lmiaDays: lm };
+  }
+
+  return { permitPlan, toDay, GUESS, LMIA_WAIT, myPlan, teerRank, findNoc, JOBS, DEFAULT, TESTS, FIELDS, LEVELS, plan, derive, crs, fsw, grids, match, advise, toClb, stats, ranked, rank, parts, MEASURES, PRESETS, is };
 })();
 if (typeof module !== 'undefined') module.exports = CALC;

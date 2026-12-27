@@ -153,3 +153,31 @@ test('Costs add up', () => {
   for (const k of C.ranked) ok(H.employer[k].length && H.jobLinks(k).length >= 2, k);
   for (const [k, t] of Object.entries(H.terms)) ok(t.length === 4 && t[2].length > 20, k);
 });
+test('Permit planner puts dates in order and compares them with the day the permit ends', () => {
+  const T = '2026-12-26', w = { where: 'pgwp', prov: 'ON', study: 'ON', noc: '', teer: 2, exp: '12', age: '24', clb: '7', fr: '0', move: 'yes', tie: 'none' };
+  eq(C.toDay('2027-03-01') - C.toDay('2027-02-28'), 1); eq(C.toDay('2028-03-01') - C.toDay('2028-02-28'), 2); // leap year
+  const plan = (o, e) => C.permitPlan({ ...w, ...o }, e, T);
+  eq(plan({}, '2027-12-26').days, 365); eq(plan({}, '2026-12-26').days, 0); eq(plan({}, '2026-12-01').days, -25);
+  const r = plan({}, '2027-12-31'); eq(r.ask30, C.toDay('2027-12-01')); eq(r.two, C.toDay('2027-12-17')); eq(r.restore, C.toDay('2028-03-30'));
+  let n = 0;
+  for (const where of ['work', 'pgwp', 'study', 'open']) for (const prov of Object.keys(R.prov)) for (const job of [{ teer: 1 }, { teer: 4 }, { noc: '65201' }, { noc: '73300' }, { noc: '31301' }]) for (const exp of ['0', '6', '24']) for (const move of ['yes', 'no']) {
+    let last = null;
+    for (const e of ['2027-01-20', '2027-06-30', '2028-06-30']) {
+      const q = plan({ where, prov, exp, move, ...job }, e); n++;
+      for (const x of q.list) {
+        ok(x.safe[0] >= q.now && x.safe[0] <= x.safe[1], `${x.id} ${x.safe}`); eq(x.best.length, x.slow.length);
+        x.best.forEach((s, i) => { ok(Number.isInteger(s[1]) && s[1] <= x.slow[i][1], `${x.id} ${s[0]}`); ok(!i || s[1] >= x.best[i - 1][1]); });
+        ok(x.win[0] <= x.safe[0]); if (x.status === 'safe') ok(x.safe[1] <= q.end); if (x.status === 'late') ok(x.safe[0] > q.end || x.early); ok(!x.pr || x.pr > x.safe[0]);
+      }
+      const fits = q.list.filter(x => x.status !== 'late').length; if (last !== null) ok(fits >= last, `more time never means fewer options: ${where} ${prov} ${JSON.stringify(job)} ${exp} ${e}`); last = fits;
+    }
+  }
+  ok(n > 4000);
+  const nl = plan({ prov: 'NL', study: 'NL', move: 'no' }, '2027-03-31').list.find(x => x.prov === 'NL'); eq(nl.early, true); eq(nl.status, 'late'); // needs 4 months left
+  const sk = plan({ where: 'work', prov: 'SK', noc: '73300' }, '2027-12-31').list.find(x => x.id === 'sk-work'); ok(sk.best[0][1] >= C.toDay('2027-12-31') - 183, 'capped jobs wait until 6 months are left');
+  const at = (o, id) => plan(o, '2028-12-31').list.find(x => x.id === id);
+  eq(at({ where: 'work' }, 'ns-sw').safe[0], at({}, 'ns-sw').safe[0]); // an offer is enough there, so no new permit is needed first
+  const moved = plan({ where: 'work' }, '2028-12-31').list.filter(x => x.best[0][0].includes('LMIA')); ok(moved.length > 0); moved.forEach(x => { ok(x.local, x.id); ok(x.best[0][1] - r.now >= 100, x.id); }); // work in the province first means a new permit first
+  eq(plan({ tie: 'spouse' }, '2027-12-31').list.some(x => x.id === 'spouse'), true);
+  for (const k of Object.keys(H.pace)) ok(R.prov[k] || G.get(k), k); for (const [k] of H.left) ok(R.prov[k], k);
+});

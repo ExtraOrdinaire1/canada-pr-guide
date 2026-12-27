@@ -6,7 +6,7 @@
   const P = RULES.prov, C = CALC, ALL = Object.keys(P);
   const KEY = 'canada-pr-guide';
   const main = $('#main');
-  const fresh = () => ({ preset: 'all', weights: { ...C.PRESETS.all[1] }, profile: { ...C.DEFAULT }, edited: false, asIf: false, student: { prov: 'ON', level: 'two', field: 'office', clb: '7', fr: false }, kind: 'All', q: '', g: { prov: '', teer: '', offer: '', q: '' }, done: {}, find: { q: '', teer: 2, noc: '', sit: 'pgwp', study: 'ON', exp: '1', clb: '7', fr: false, wage: '' }, w: { where: '', prov: '', study: '', noc: '', teer: '', jobText: '', exp: '', age: '', clb: '', fr: '0', move: '', tie: '' }, wAt: 0, plan: '', ee: {}, fam: { a: 1, k: 0, eca: false }, lp: 'NB', cp: ['NB', 'AB', 'ON'] });
+  const fresh = () => ({ preset: 'all', weights: { ...C.PRESETS.all[1] }, profile: { ...C.DEFAULT }, edited: false, asIf: false, student: { prov: 'ON', level: 'two', field: 'office', clb: '7', fr: false }, kind: 'All', q: '', g: { prov: '', teer: '', offer: '', q: '' }, done: {}, find: { q: '', teer: 2, noc: '', sit: 'pgwp', study: 'ON', exp: '1', clb: '7', fr: false, wage: '' }, w: { where: '', prov: '', study: '', noc: '', teer: '', jobText: '', exp: '', age: '', clb: '', fr: '0', move: '', tie: '' }, wAt: 0, plan: '', ee: {}, fam: { a: 1, k: 0, eca: false }, lp: 'NB', cp: ['NB', 'AB', 'ON'], px: '' });
   let S = fresh();
 
   const STATUS = { open: 'Open', limited: 'Limited', soon: 'Opens soon', full: '2026 spaces used', paused: 'Paused', closed: 'Closed', info: 'Not a program' };
@@ -54,13 +54,13 @@
     </div></div>
     <section><div class="wrap"><h2>What do you want to do?</h2><ul class="start">
       <li><a href="#start"><h3>I don’t know where to begin</h3><p>Answer up to 9 short questions and get a plan made for you.</p></a></li>
+      <li><a href="#permit"><h3>My work permit is ending</h3><p>Enter the date and see which programs still work in time, with real dates.</p></a></li>
       <li><a href="#learn"><h3>I want to understand how PR works</h3><p>The whole process in plain words, with times, costs and common questions.</p></a></li>
       <li><a href="#teer"><h3>I know my job</h3><p>Type it in and see every province ranked for that job.</p></a></li>
       <li><a href="#students"><h3>I study or studied in Canada</h3><p>See if it is easier to stay in your province or move.</p></a></li>
       <li><a href="#pnp"><h3>I picked a program and want the steps</h3><p>Open its guide and tick off each step as you go.</p></a></li>
       <li><a href="#calculator"><h3>I want my exact score</h3><p>Express Entry and six provinces, from one form.</p></a></li>
       <li><a href="#compare"><h3>I can’t choose between provinces</h3><p>Put up to three side by side.</p></a></li>
-      <li><a href="#data"><h3>I want the numbers</h3><p>Twelve years of government data and every 2026 cut-off.</p></a></li>
     </ul></div></section>
     <section id="ranking"><div class="wrap">
       <h2>Provinces ranked</h2>
@@ -468,7 +468,7 @@
     else if (b && b.wait > 0) first.push(`Stay in your job for ${b.wait} more months and keep every pay stub.`);
     if (b && moving && r.p.offer && b.wait > 0 && b.miss.some(t => /Canadian Experience|related work|skilled work/.test(t))) first.push(`Keep your present job while you look. You need ${b.wait} more months of skilled work.`);
     if (b && b.id !== 'spouse' && w.where === 'abroad') first.push('Order a credential assessment (ECA) for your diploma. It costs about $264 plus delivery.');
-    if (inCa(w)) first.push('Write down the date your permit ends. Apply to extend it before that day.');
+    if (inCa(w)) first.push('<a href="#permit">Enter the date your permit ends</a> to see if this plan fits in time.');
     if (b) first.push('Open the full guide, tick what you already have and press “Follow this plan”.');
     const say = { where: { work: 'Working in Canada', pgwp: 'Post-graduation permit', study: 'Studying in Canada', open: 'Other open permit', abroad: 'Outside Canada' }[w.where], job: w.noc ? `${nocName(w.noc)} (TEER ${w.teer})` : `TEER ${w.teer}, ${TEER[w.teer][0].toLowerCase()}` };
     const label = q => q.id === 'job' ? say.job : q.prov ? P[w[q.id]].name : (q.o.find(o => o[0] === w[q.id]) || ['', ''])[1];
@@ -493,6 +493,109 @@
     if (!S.plan || !G.get(S.plan)) return '';
     const p = progress(S.plan);
     return `<div class="mine"><div class="wrap"><div><strong>Your plan: ${p.g.name}</strong><span>${P[p.g.prov] ? P[p.g.prov].name + '. ' : ''}${p.done} of ${p.total} done. ${p.next ? `Next: ${p.next}${/[.!?]$/.test(p.next) ? '' : '.'}` : 'Everything is ticked.'}</span></div><a class="btn" href="#guide-${S.plan}">Continue</a></div></div>`;
+  }
+
+  // ---------- My permit is ending ----------
+  const TZ = { AB: 'America/Edmonton', BC: 'America/Vancouver', MB: 'America/Winnipeg', NB: 'America/Moncton', NL: 'America/St_Johns', NS: 'America/Halifax', NT: 'America/Yellowknife', NU: 'America/Iqaluit', ON: 'America/Toronto', PE: 'America/Halifax', QC: 'America/Toronto', SK: 'America/Regina', YT: 'America/Whitehorse' };
+  const dt = (n, long) => new Date(n * 864e5).toLocaleDateString('en-CA', { day: 'numeric', month: long ? 'long' : 'short', year: 'numeric', timeZone: 'UTC' });
+  const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const span = n => { n = Math.abs(n); return n < 60 ? `${n} day${n === 1 ? '' : 's'}` : `${Math.round(n / 30.44)} months${n >= 60 && n < 400 ? ` (${n} days)` : ''}`; };
+  const PDEF = { where: 'pgwp', prov: 'ON', study: 'ON', noc: '', teer: 2, exp: '12', age: '24', clb: '7', fr: '0', move: 'yes', tie: 'none' };
+  const pw = () => { const o = { ...PDEF }; for (const k in PDEF) if (S.w[k] !== '' && S.w[k] !== undefined) o[k] = S.w[k]; if (o.where === 'abroad') o.where = 'pgwp'; if (!['pgwp', 'study'].includes(o.where)) o.study = ''; return o; };
+  const PST = { safe: ['Fits', 'Even the slower case ends before your permit does.'], tight: ['Tight', 'The best case fits. The slower case does not.'], late: ['Too late', 'Even the best case ends after your permit does.'] };
+  const based = f => `<span class="tag ${f ? 'open' : 'limited'}">${f ? 'Published times' : 'Our estimate'}</span>`;
+  function permit() {
+    const w = pw(), sel = (id, label, opts, v) => `<div class="f" data-pf="${id}"><label for="p-${id}">${label}</label><select id="p-${id}" data-pw="${id}">${opts.map(([a, b]) => `<option value="${a}"${String(v) === String(a) ? ' selected' : ''}>${b}</option>`).join('')}</select></div>`, provs = byName(ALL).map(k => [k, P[k].name]);
+    main.innerHTML = `
+    <section style="padding-bottom:26px"><div class="wrap"><h1 tabindex="-1">When does your work permit end?</h1><p class="lead" style="margin-top:14px">Enter the date. You will see which programs can still work in time, the best case with real dates, and how to keep working while you wait.</p>
+      <div class="find" style="max-width:440px"><label for="p-date">Date on your permit</label><input type="date" id="p-date" value="${esc(S.px)}"></div><div id="p-sum" class="psum" aria-live="polite"></div>
+      <div class="chips"><span class="lab">Just looking? Try</span>${[['3', '3 months left'], ['6', '6 months'], ['12', '1 year'], ['18', '18 months']].map(([m, t]) => `<button type="button" class="chip" data-try="${m}">${t}</button>`).join('')}</div>
+      <div class="fields wide4">${sel('where', 'My permit', [['pgwp', 'Post-graduation permit'], ['work', 'Employer-specific permit'], ['open', 'Other open work permit'], ['study', 'Study permit']], w.where)}${sel('prov', 'I live in', provs, w.prov)}${sel('study', 'I studied in', provs, w.study || 'ON')}
+        <div class="f"><label for="p-job">My job</label><input type="text" id="p-job" autocomplete="off" value="${esc(S.w.jobText || (w.noc ? nocName(w.noc) : ''))}" placeholder="cook, nurse, 63200"></div>
+        ${sel('teer', 'Or my job level', TEER.map((t, i) => [i, `TEER ${i}: ${t[0]}`]), w.teer)}${sel('exp', 'Time with this employer', [['0', 'Not started'], ['3', 'Under 6 months'], ['6', '6 to 11 months'], ['12', '1 year'], ['24', '2 years'], ['36', '3 years or more']], w.exp)}${sel('clb', 'My English level', [['4', 'Basic (CLB 4)'], ['5', 'Fair (CLB 5)'], ['7', 'Good (CLB 7)'], ['9', 'Very good (CLB 9)'], ['0', 'No test yet']], w.clb)}${sel('move', 'I can move to another province', [['yes', 'Yes'], ['no', 'No']], w.move)}</div><div id="p-hits"></div>
+      <p class="small">We also count: age ${w.age}, ${w.fr === '0' ? 'no French' : `French level ${w.fr}`}, ${{ none: 'no close family in Canada', spouse: 'a partner who is a citizen or permanent resident', mb: 'a relative or friend in Manitoba' }[w.tie]}. Change these in <a href="#start">Start here</a>. Your answers stay on this device.</p></div></section>
+    <div id="p-out"></div>
+    ${permitFacts()}`;
+    main.oninput = e => {
+      const t = e.target;
+      if (t.id === 'p-date') { if (t.value && !/^20\d\d-/.test(t.value)) return; S.px = t.value; draw(); return save(); }
+      if (t.id === 'p-job') { S.w.jobText = t.value; const r = C.findNoc(t.value); $('#p-hits').innerHTML = t.value.trim().length < 2 ? '' : r.jobs.length ? hitList(r.jobs.slice(0, 6)) : '<p class="small">No job found. Try a simpler word, or pick a level.</p>'; if (!t.value.trim()) { S.w.noc = ''; draw(); } return save(); }
+      const k = t.dataset.pw; if (!k) return;
+      S.w[k] = k === 'teer' ? Number(t.value) : t.value; if (k === 'teer') { S.w.noc = ''; S.w.jobText = ''; $('#p-job').value = ''; $('#p-hits').innerHTML = ''; }
+      if (k !== 'study' && !S.w.study && ['pgwp', 'study'].includes(pw().where)) S.w.study = pw().study;
+      draw(); save();
+    };
+    main.onclick = e => {
+      const m = e.target.closest('[data-try]'), n = e.target.closest('[data-noc]');
+      if (m) { const d = new Date(); d.setMonth(d.getMonth() + Number(m.dataset.try)); S.px = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; $('#p-date').value = S.px; draw(); save(); }
+      if (n) { S.w.noc = n.dataset.noc; S.w.teer = Number(S.w.noc[1]); S.w.jobText = nocName(S.w.noc); $('#p-job').value = S.w.jobText; $('#p-teer').value = S.w.teer; $('#p-hits').innerHTML = ''; draw(); save(); }
+      if (e.target.id === 'p-go') $('#p-out').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      copyFrom(e);
+    };
+    function draw() {
+      const w = pw(), el = $('#p-out'); $('[data-pf=study]').hidden = !['pgwp', 'study'].includes(w.where);
+      const sum = $('#p-sum');
+      if (!S.px) { el.innerHTML = sum.innerHTML = ''; return; }
+      const r = C.permitPlan(w, S.px, todayStr()), b = shown(r)[0];
+      sum.innerHTML = `<p><strong>${r.days < 0 ? `Your permit ended ${span(r.days)} ago.` : `${span(r.days)} left.`}</strong> ${r.days < 0 ? '' : !b || b.status === 'late' ? 'No program finishes in time. Protect your right to work first.' : `Best case: ${(G.get(b.id) || b).name}, ${provName(b.prov)}.`}</p><button type="button" class="btn" id="p-go">See my dates and options</button>`;
+      el.innerHTML = r.days < 0 ? expired(r) : result(r, w); explain(el);
+    }
+    draw();
+  }
+  const shown = r => r.list.filter(x => !(x.prov === 'CA' && x.sel === 3)); // leave out Express Entry when the score is below the last cut-off
+  function expired(r) {
+    const gone = -r.days, can = gone <= 90;
+    return `<div class="hero" style="padding:36px 0"><div class="wrap"><h2 style="font-size:clamp(30px,4.4vw,44px)">Your permit ended ${span(r.days)} ago</h2><p class="lead">${can ? `You can still ask to restore your status until ${dt(r.restore, 1)}. That is ${span(r.restore - r.now)} from now.` : 'The 90 days to restore your status have passed.'}</p></div></div>
+    <section><div class="wrap narrow"><h2>What to do now</h2><ol class="steps">${can ? '<li>Did you apply to extend before it ended? Then you may still be allowed to work until IRCC decides.</li><li>If you did not, stop working today. Working without permission can block your PR.</li><li>Apply to restore your status and get a new permit. The fee is $405.50.</li><li>Talk to a licensed consultant or lawyer this week.</li>' : '<li>Stop working if you have not already.</li><li>Talk to a lawyer or licensed consultant before you do anything else.</li><li>In most cases you must leave Canada and apply again from outside.</li>'}</ol><p><a href="https://www.canada.ca/en/immigration-refugees-citizenship/services/work-canada/restore.html">IRCC: restore your status</a></p></div></section>`;
+  }
+  function gantt(r, list) {
+    const top = Math.min(Math.max(r.end + 75, ...list.map(x => Math.min(x.safe[1], r.end + 270))), r.now + 1100), W = top - r.now, pc = n => Math.max(0, Math.min(100, (n - r.now) / W * 100));
+    const ticks = []; const d = new Date(r.now * 864e5); const step = W > 760 ? 6 : W > 400 ? 3 : W > 200 ? 2 : 1;
+    for (let y = d.getUTCFullYear(), m = d.getUTCMonth() + 1; ; m++) { const t = Date.UTC(y, m, 1) / 864e5; if (t > top - W * .04) break; if ((m % 12) % step === 0) ticks.push([t, MON[m % 12] + (m % 12 === 0 || !ticks.length ? ' ' + new Date(t * 864e5).getUTCFullYear() : '')]); }
+    return `<div class="gt"><div class="gt-r gt-h" aria-hidden="true"><span></span><div class="gt-t">${ticks.map(([t, l]) => `<em style="left:${pc(t)}%"${pc(t) < 8 ? ' class="lft"' : ''}>${l}</em>`).join('')}</div><span></span></div>
+      ${list.map(x => { const g = G.get(x.id); return `<div class="gt-r"><span><a href="#guide-${x.id}"><strong>${g ? g.name : x.name}</strong></a><small>${provName(x.prov)}</small></span><div class="gt-t" role="img" aria-label="Protected by ${dt(x.safe[0])} at best, ${dt(x.safe[1])} if slower"><i class="g-${x.status}" style="width:${pc(x.safe[0])}%"></i><i class="g-${x.status} sl" style="left:${pc(x.safe[0])}%;width:${pc(x.safe[1]) - pc(x.safe[0])}%"></i><u style="left:${pc(r.end)}%"></u></div><span><b class="st-${x.status}">${x.early ? 'Too late' : PST[x.status][0]}</b><small>${x.early ? 'Needs 4 months left' : dt(x.safe[0])}</small>${x.sel === 3 ? '<small>Harder to be picked</small>' : ''}</span></div>`; }).join('')}
+      <ul class="legend" style="margin-top:14px"><li><i class="g-safe"></i>Best case</li><li><i class="g-safe sl"></i>Slower case</li><li><i style="width:3px;background:var(--ink);height:18px;border-radius:0"></i>Your permit ends</li></ul></div>`;
+  }
+  function result(r, w) {
+    const list = shown(r), b = list[0], g = b && G.get(b.id), ok = list.filter(x => x.status !== 'late'), fits = ok.length, hard = ok.filter(x => x.sel === 3).length, pg = w.where === 'pgwp', name = x => (G.get(x.id) || x).name, late = b && b.status === 'late';
+    if (!b) return `<section><div class="wrap narrow"><h2>No program fits these answers</h2><p>Try “Yes” for moving to another province, or change your job. Meanwhile, use the options below to keep your right to work.</p></div></section>${keepBox(w)}`;
+    const award = b.prov === 'ATL' ? 'endorsed' : b.prov === 'RUR' ? 'recommended' : b.prov === 'CA' ? 'protected' : b.prov === 'QC' ? 'selected' : 'nominated';
+    const head = late ? `Protect your right to work first` : `${name(b)}, ${provName(b.prov)}`;
+    const mom = new Date((r.end + 1) * 864e5), tz = TZ[w.prov], local = mom.toLocaleString('en-CA', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: tz }).replace(/([ap])\.m\./, '$1m');
+    const key = [[r.now, 'Today', `${span(r.days)} left on your permit.`],
+      ...(w.where === 'work' || late ? [[r.lmiaStart[1], 'Start an LMIA for a high-wage job', 'Advertising plus 108 business days, the November 2026 average.'], [r.lmiaStart[0], 'Start an LMIA for a low-wage job', 'Advertising plus 80 business days, the November 2026 average.']] : []),
+      ...(r.list.some(x => x.prov === 'NL') ? [[r.end - 122, 'Last day to apply to Newfoundland and Labrador', 'It wants at least 4 months left on your permit.']] : []),
+      [r.ask30, 'IRCC’s advice: apply to extend by now', 'At least 30 days before the end.'], [r.two, 'Two-week rule starts', 'If your employer’s LMIA is still waiting, you can now apply to extend without it.'],
+      [r.end, 'Your permit ends', `IRCC must get your application before midnight UTC. In ${P[w.prov].name} that is ${local}. Do it days earlier.`], [r.restore, 'Last day to restore your status', 'You cannot work during this time.']].sort((a, b) => a[0] - b[0]);
+    const text = [`My permit ends ${dt(r.end, 1)} (${r.days} days left)`, '', ...(late ? [] : [`Best case: ${name(b)}, ${provName(b.prov)}`]), ...b.best.map(([t, n], i) => `- ${t}: ${dt(n)} (slower case ${dt(b.slow[i][1])})`), '', 'Key dates:', ...key.map(([n, t]) => `- ${dt(n)}: ${t}`), '', 'Estimates, not legal advice.'].join('\n');
+    return `
+    <div class="hero" style="padding:36px 0"><div class="wrap hero-in pm"><div><p style="margin-bottom:6px">${late ? 'No program finishes before your permit ends' : 'Your best case'}</p><h2 style="font-size:clamp(28px,4vw,42px)">${head}</h2>
+      <p class="lead">${late ? `The closest is ${name(b)} in ${provName(b.prov)}. Even its best case is ${span(b.early ? b.left - (r.end - b.best.apply) : b.short)} too late.` : b.id === 'spouse' ? `Apply now. You could ask for an open work permit around ${dt(b.safe[0], 1)}.` : `You could be ${award} by ${dt(b.win[0], 1)} and have your next permit request in by ${dt(b.safe[0], 1)}.`}</p>
+      <p>${late ? `${pg ? 'Get another work permit' : 'Extend your permit'} in time and these programs open up again.` : `That is <strong>${span(b.spare[0])} before</strong> your permit ends. ${PST[b.status][1]}${b.pr ? ` You could have PR around ${new Date(b.pr * 864e5).toLocaleDateString('en-CA', { month: 'long', year: 'numeric', timeZone: 'UTC' })}.` : ''}`}</p>
+      ${g ? `<div class="btns"><a class="btn" href="#guide-${b.id}">Open the guide</a><button type="button" class="btn ghost" data-copy="p-copy">Copy my dates</button></div>` : ''}</div>
+      <div class="days"><b>${r.days}</b><span>days left</span><small>until ${dt(r.end, 1)}</small></div></div><pre id="p-copy" hidden>${esc(text)}</pre></div>
+    ${r.days <= 45 ? `<section style="padding-bottom:0;border:0"><div class="wrap"><p class="note"><strong>${r.days < 3 ? 'Act today.' : 'Act this week.'}</strong> ${r.days ? `Your permit ends in ${span(r.days)}.` : 'Your permit ends today.'} ${pg ? 'A post-graduation permit usually cannot be extended, so ask for a different work permit before that day. If none fits, you can ask to stay as a visitor, but you must stop working.' : w.where === 'study' ? 'Apply to extend it, or for your post-graduation permit if you have finished, before anything else.' : 'Apply to extend it before anything else. IRCC says to do it at least 30 days early.'}</p></div></section>` : ''}
+    <section><div class="wrap"><h2>Your options against the clock</h2><p>${fits ? `${fits === 1 ? '1 option' : `${fits} options`} can protect your right to work before your permit ends, if things go well.${hard ? ` For ${hard === fits ? (fits === 1 ? 'it' : 'all of them') : `${hard} of them`}, being picked is harder.` : ''}` : 'None of these can finish in time today.'} Each bar ends when you could ask for a nominee, bridging or program work permit.</p>${gantt(r, list.slice(0, 7))}
+      ${list.length > 7 ? `<details><summary>${list.length - 7} more options</summary>${gantt(r, list.slice(7, 16))}</details>` : ''}${w.move === 'no' ? '<p class="small">You said you cannot move, so other provinces are left out.</p>' : ''}<p class="small">Express Entry on its own is shown only if your likely score reaches the last cut-off. Yours is about ${r.plan.crs}, and the last cut-off was ${RULES.cut.cec}.</p></div></section>
+    <section><div class="wrap"><h2>${late ? 'What the closest option would look like' : 'Your best case, step by step'}</h2><p>${name(b)}, ${provName(b.prov)}. The best case means you find the job quickly and are picked in the next round. The slower case means you miss a round and meet the longest gap seen in 2026. Nobody can promise that you will be picked.</p>
+      ${b.miss.length || w.clb === '0' ? `<h3>What you still need</h3><ul>${b.miss.map(t => `<li>${t}</li>`).join('')}${w.clb === '0' ? '<li>An approved language test. Book it this week, because every plan here needs it</li>' : ''}</ul>` : ''}
+      <table class="stack"><thead><tr><th>Step</th><th>Best case</th><th>Slower case</th><th>Based on</th></tr></thead><tbody>${b.best.map(([t, n, f], i) => `<tr><th scope="row">${t}</th><td data-l="Best case" class="num">${dt(n)}</td><td data-l="Slower case" class="num">${dt(b.slow[i][1])}</td><td>${based(f)}</td></tr>`).join('')}${b.pr ? `<tr><th scope="row">IRCC decides and you become a permanent resident</th><td data-l="Best case" class="num">${dt(b.pr)}</td><td data-l="Slower case" class="num">${dt(b.prSlow)}</td><td>${based(1)}</td></tr>` : ''}</tbody></table>${b.note ? `<p class="small" style="margin-top:12px">${b.note}</p>` : ''}</div></section>
+    <section><div class="wrap"><h2>Your key dates</h2><ul class="when kd">${key.map(([n, t, d]) => `<li class="${n < r.now ? 'past' : ''}"><b>${dt(n)}</b><span><strong>${t}</strong>${n < r.now ? ' <span class="tag">Passed</span>' : ''}<br>${d}</span></li>`).join('')}</ul><p>Check your passport too. IRCC cannot extend your permit past the day your passport ends.</p></div></section>
+    ${keepBox(w)}`;
+  }
+  const keepBox = w => `<section><div class="wrap"><h2>How to keep your right to work</h2><p>Use these next to your PR plan. The first one matters most.</p><div class="kp">${LEARN.keep.filter(k => k[2].includes(w.where)).map(([t, d, , l], i) => `<div><h3>${i + 1}. ${t}</h3><p>${d}</p><p class="small">${l.map(([a, u]) => `<a href="${u}">${a}</a>`).join(', ')}</p></div>`).join('')}</div>${w.where === 'pgwp' ? '<p><strong>Post-graduation permits:</strong> you get one in your life, and it usually cannot be extended. If your program needs you to work longer, plan for a nominee, bridging, Atlantic or LMIA permit instead.</p>' : ''}</div></section>`;
+  function permitFacts() {
+    const pc = LEARN.pace, L = LEARN.lmia, bar = (t, n, max, u, s) => `<div><span>${t}${s ? `<small>${s}</small>` : ''}</span><div class="meter"><i style="width:${n / max * 100}%"></i></div><b class="num">${u}</b></div>`;
+    const md = t => t ? `${+t.slice(3)} ${MON[+t.slice(0, 2) - 1]}` : '–';
+    const rounds = [['Alberta Opportunity', pc['ab-opp'], 'ab-opp'], ['Alberta Rural Renewal', pc['ab-rural'], 'ab-rural'], ['Alberta Health Care Pathway', pc['ab-health'], 'ab-health'], ['Alberta Express Entry, all pathways', pc['ab-ee'], 'ab-ee'], ['BC Skilled Worker, targeted draws', pc['bc-sw'], 'bc-sw'], ['Manitoba, skilled worker draws', pc.MB, 'mb-sw'], ['New Brunswick Skilled Worker', pc['nb-exp'], 'nb-exp'], ['New Brunswick Express Entry', pc['nb-ee'], 'nb-ee'], ['Newfoundland and Labrador', pc.NL, 'nl-sw'], ['Northwest Territories', pc.NT, 'nt-sw'], ['Nova Scotia, monthly selections', pc.NS, 'ns-sw'], ['Ontario, since its June redesign', pc.ON, 'on-03'], ['Prince Edward Island', pc.PE, 'pe-sw'], ['Express Entry for nominees', { gap: 14, max: 28, n: 23, first: '01-05' }, ''], ['Express Entry, Canadian Experience Class', { ...pc.cec, first: '01-07' }, 'cec']];
+    return `
+    <section id="permit-facts"><div class="wrap"><h2>The facts behind these dates</h2><p>These are published numbers, checked on ${RULES.checked}. Where nobody publishes a number, the planner uses its own estimate and says so: 1 to 3 months to find a job, and 2 to 4 months for a province to decide. The slower case adds half again to a published decision time.</p>
+      <h3 style="margin-top:26px">How often each program picked people in 2026</h3><div class="scroll"><table class="tight"><thead><tr><th>Program</th><th class="n">Rounds</th><th class="n">Usual gap</th><th class="n">Longest gap</th><th class="n">First round</th></tr></thead><tbody>${rounds.map(([t, p, id]) => `<tr><th scope="row">${id ? guideLink(id, t) : t}</th><td class="n">${p.n}</td><td class="n">${p.n === 1 ? '–' : p.gap + ' days'}</td><td class="n">${p.max} days</td><td class="n">${md(p.first)}</td></tr>`).join('')}</tbody></table></div><p class="small">Counted from each government’s own list of rounds to 18 December 2026. Manitoba and PEI counts come from news and consultant trackers. Saskatchewan has no draws for job-offer programs, and Yukon took applications from 19 to 30 January and 6 to 17 July.</p></div></section>
+    <section><div class="wrap two"><div><h2>How long a province takes to decide</h2><div class="bars b2">${[['Saskatchewan, application', 14, '2 weeks', 'July to September 2026, after about 4 weeks to approve the job'], ['Alberta Health Care', 26, '26 days'], ['Alberta Rural Renewal', 32, '32 days'], ['Alberta Tourism', 35, '35 days'], ['Alberta Tech', 47, '47 days'], ['Alberta Opportunity', 68, '68 days'], ['British Columbia', 91, '3 months']].map(([t, n, u, s]) => bar(t, n, 91, u, s)).join('')}</div><p class="small">Alberta: age of the files it was assessing on 16 December 2026. New Brunswick, Nova Scotia, PEI, Newfoundland and Labrador, Ontario, Yukon and the Northwest Territories publish no time we could find. <a href="https://www.alberta.ca/aaip-processing-information">Alberta</a>, <a href="https://www.saskatchewan.ca/residents/moving-to-saskatchewan/live-in-saskatchewan/by-immigrating/saskatchewan-immigrant-nominee-program/sinp-processing-statistics">Saskatchewan</a>, <a href="https://www.welcomebc.ca/immigrate-to-b-c/skills-immigration">BC</a></p></div>
+      <div><h2>How long an LMIA takes</h2><div class="bars b2">${[['Global Talent', L.talent], ['Seasonal farm workers', L.season], ['Farm jobs', L.farm], ['Low-wage jobs', L.low], ['High-wage jobs', L.high], ['To support PR', L.pr]].map(([t, n]) => bar(t, n, L.pr, `${n} days`)).join('')}</div><p class="small">Average business days in November 2026, after 14 days to 8 weeks of advertising. <a href="https://www.canada.ca/en/employment-social-development/services/foreign-workers/labour-market-impact-assessment-processing-times.html">Service Canada</a></p></div></div></section>
+    <section><div class="wrap"><h2>What each province says about time left on your permit</h2><table class="stack"><thead><tr><th>Province</th><th>Rule</th><th>Source</th></tr></thead><tbody>${LEARN.left.map(([k, t, u, o]) => `<tr><th scope="row">${provLink(k)}</th><td>${t}</td><td><a href="${u}">${o ? 'Official page' : 'Consultant page'}</a></td></tr>`).join('')}</tbody></table></div></section>
+    <section><div class="wrap two"><div><h2>You are not alone</h2><dl class="facts one">${LEARN.people.rows.map(([t, n]) => `<div><dt>${t}</dt><dd class="num">${n0(n)}</dd></div>`).join('')}</dl><p class="small">On ${LEARN.people.date}. These groups overlap. More than 1.18 million permits were due to end in 2026 and 2027, by IRCC’s count from July 2024, as <a href="https://moving2canada.com/features/work-permit-expiry-wave-canada/">Moving2Canada reported</a>. Source for the rest: <a href="${LEARN.people.src}">IRCC briefing to Parliament</a></p></div>
+      <div><h2>Spaces and waiting lines</h2><dl class="facts one"><div><dt>Provincial nominee spaces planned for 2027</dt><dd class="num">95,000</dd></div><div><dt>Nominees waiting at IRCC, not through Express Entry</dt><dd class="num">88,800</dd></div><div><dt>Nominees waiting, through Express Entry</dt><dd class="num">14,300</dd></div><div><dt>Extra PR spaces for workers already in Canada, 2027</dt><dd class="num">Up to 100,000</dd></div><div><dt>Time to extend a work permit inside Canada</dt><dd>118 days</dd></div></dl><p class="small">The extra spaces are not a program you can apply to. <a href="https://www.canada.ca/en/immigration-refugees-citizenship/corporate/immigration-system/measures.html">IRCC measures</a>, the Levels Plan 2027–2029, and <a href="https://www.canada.ca/en/immigration-refugees-citizenship/services/application/check-processing-times.html">IRCC processing times</a> from 7 and 9 December 2026.</p></div></div></section>`;
   }
 
   // ---------- Learn ----------
@@ -746,7 +849,7 @@
   }
 
   // ---------- Routing ----------
-  const VIEWS = { home, start: start_, learn, compare, pnp, teer, students, calculator, pathways, data, sources };
+  const VIEWS = { home, start: start_, permit, learn, compare, pnp, teer, students, calculator, pathways, data, sources };
   function route(first) {
     const id = location.hash.slice(1).toLowerCase(), m = id.match(/^province-([a-z]{2})$/), k = m && m[1].toUpperCase();
     const gd = id.match(/^guide-([a-z0-9-]+)$/), g = gd && GUIDES.get(gd[1]);
