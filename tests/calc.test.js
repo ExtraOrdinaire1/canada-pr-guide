@@ -1,7 +1,7 @@
 // Run with: node --test tests/calc.test.js
 const { test } = require('node:test');
 const eq = require('node:assert/strict').equal, ok = require('node:assert/strict').ok;
-const C = require('../js/calc.js'), R = require('../js/data-rules.js'), { IRCC } = require('../js/data-ircc.js'), G = require('../js/data-guides.js'), N = require('../js/data-noc.js');
+const C = require('../js/calc.js'), R = require('../js/data-rules.js'), { IRCC } = require('../js/data-ircc.js'), G = require('../js/data-guides.js'), N = require('../js/data-noc.js'), H = require('../js/data-learn.js');
 const lang = n => ({ test: 'clb', r: n, w: n, l: n, s: n });
 const blank = { ...C.DEFAULT, studyProv: '', studyLen: '0', offer: '', jobMonths: 0, canMonths: 0, forYears: 0, live: 'XX', permit: 'none', edu: 'none', cert: false, ...lang(0), wage: 0, income: 0, noc: '65201', age: 60 };
 const find = (p, id) => C.match(p).list.find(x => x.id === id);
@@ -95,7 +95,7 @@ test('Data tables are complete', () => {
 test('Every guide is complete and every matched route has one', () => {
   const ids = G.list.map(g => g.id); eq(new Set(ids).size, ids.length);
   for (const g of G.list) {
-    ok(R.prov[g.prov] || ['ATL', 'RUR'].includes(g.prov), g.id); ok(['open', 'limited', 'full', 'paused', 'closed', 'soon'].includes(g.status), g.id); ok(['job', 'none', 'biz'].includes(g.offer), g.id);
+    ok(R.prov[g.prov] || ['ATL', 'RUR', 'CA'].includes(g.prov), g.id); ok(['open', 'limited', 'full', 'paused', 'closed', 'soon'].includes(g.status), g.id); ok(['job', 'none', 'biz'].includes(g.offer), g.id);
     ok(g.name && g.who && g.short && g.need.length && g.steps.length && (g.after === 'both' || G.after[g.after]), g.id); g.links.forEach(l => ok(l[1].startsWith('https://'), g.id)); ok(!/[.;]$/.test(g.short), g.id + ' short ends with a stop');
     if (!['closed', 'paused', 'limited'].includes(g.status) && g.offer !== 'biz') ok(g.need.length >= 2 && g.steps.length >= 3, g.id);
     ok(!/undefined/.test(JSON.stringify(g)), g.id);
@@ -130,4 +130,26 @@ test('TEER search', () => {
   }
   for (const n of N) { const r = C.teerRank({ noc: n.code, sit: 'pgwp', study: 'ON', exp: '1', clb: '7' }); eq(r.teer, +n.code[1]); ok(r.rows[0].best, n.code); }
   const nb = C.teerRank({ noc: '65100', sit: 'work', exp: '1', clb: '7' }).rows.find(x => x.k === 'NB'); ok(!nb.routes.some(x => x.id.startsWith('nb-')));
+});
+test('Start-here planner answers every combination without breaking', () => {
+  let n = 0;
+  for (const where of ['work', 'pgwp', 'study', 'open', 'abroad']) for (const prov of where === 'abroad' ? [''] : Object.keys(R.prov)) for (const teer of [0, 1, 2, 3, 4, 5]) for (const exp of ['0', '6', '24']) for (const clb of ['0', '4', '9']) for (const move of ['yes', 'no']) {
+    const r = C.myPlan({ where, prov, study: 'ON', noc: '', teer, exp, age: '34', clb, fr: '0', move, tie: 'none' }); n++;
+    if (r.best) { ok(G.get(r.best.id), r.best.id); ok(Number.isFinite(r.best.effort) && r.best.wait >= 0 && r.best.wait <= 24, `${where} ${prov} ${teer} ${r.best.id} ${r.best.wait}`); }
+    if (move === 'yes' || where === 'abroad') ok(r.best, `${where} ${prov} ${teer} ${exp} ${clb}`);
+    if (move === 'no' && r.best && where !== 'abroad') ok([prov, 'CA'].includes(r.best.prov) || (r.best.prov === 'ATL' && ['NB', 'NS', 'PE', 'NL'].includes(prov)) || r.best.prov === 'RUR', `${prov} ${r.best.id}`);
+    r.back.forEach(x => ok(x.id !== r.best.id));
+  }
+  ok(n > 5000);
+  eq(C.myPlan({ where: 'work', prov: 'ON', teer: 2, exp: '12', age: '24', clb: '7', fr: '0', move: 'yes', tie: 'spouse' }).best.id, 'spouse');
+  eq(C.myPlan({ where: 'work', prov: 'NB', teer: 4, noc: '64409', exp: '12', age: '24', clb: '7', fr: '0', move: 'yes', tie: 'none' }).best.prov !== 'NB', true); // refused job in NB
+  eq(C.myPlan({ where: 'work', prov: 'NB', teer: 2, noc: '72310', exp: '12', age: '24', clb: '7', fr: '0', move: 'no', tie: 'none' }).best.wait, 0);
+});
+test('Costs add up', () => {
+  const c = H.cost(G.get('nb-exp'), { a: 1, k: 0, eca: false }); eq(c.low, 250 + 1590 + 85 + 290 + 200); eq(c.high, 250 + 1590 + 85 + 361 + 450);
+  const f = H.cost(G.get('ns-sw'), { a: 2, k: 2, eca: true }); eq(f.low, 1000 + 3180 + 540 + 170 + 290 + 264 + 800);
+  eq(H.cost(G.get('spouse'), { a: 1, k: 1 }).low, 1260 + 180 + 85 + 400); eq(H.cost(G.get('cec'), { a: 1, k: 0 }).rows.length, 4); eq(H.cost(G.get('nl-sw'), { a: 1, k: 0 }).missing, true);
+  for (const g of G.list) { const x = H.cost(g, { a: 1, k: 0 }); ok(x.low > 0 && x.high >= x.low, g.id); }
+  for (const k of C.ranked) ok(H.employer[k].length && H.jobLinks(k).length >= 2, k);
+  for (const [k, t] of Object.entries(H.terms)) ok(t.length === 4 && t[2].length > 20, k);
 });

@@ -257,8 +257,12 @@ const RULES = {
       ['Extra spaces for 2027', CA + 'corporate/immigration-system/measures.html'],
       ['Post-graduation work permit', CA + 'services/study-canada/work/after-graduation/eligibility.html'],
       ['Fee list', 'https://ircc.canada.ca/english/information/fees/fees.asp'],
+      ['Processing times, updated 7 December 2026', CA + 'services/application/check-processing-times.html'],
+      ['Medical exams for permanent residence', CA + 'services/application/medical-police/medical-exams/requirements-permanent-residents.html'],
+      ['Bridging open work permit', CA + 'services/work-canada/pr-work-permits/bridging.html'],
+      ['Sponsoring a spouse or partner', CA + 'services/immigrate-canada/family-sponsorship/spouse-partner-children.html'],
     ]],
-    ['Third-party pages, used where a province’s site blocks automated reading', [
+    ['Third-party pages, for blocked provincial sites and private prices', [
       ['Ontario points grid: Avalvisa', 'https://avalvisa.com/en/blog/oinp-workforce-priority/'],
       ['Ontario draws: Wild Mountain Immigration', 'https://wildmountainimmigration.com/pnp/ontario/draws'],
       ['Manitoba grid: Moving2Canada', 'https://moving2canada.com/immigration/pnp/provinces/manitoba/manitoba-skilled-workers-overseas/'],
@@ -266,7 +270,10 @@ const RULES = {
       ['Manitoba, PEI and Yukon streams: Wild Mountain Immigration', 'https://wildmountainimmigration.com/pnp/manitoba'],
       ['PEI draws: CIC News', 'https://www.cicnews.com/2026/12/prince-edward-island-invites-103-workers-to-pursue-provincial-nomination-in-final-scheduled-draw-of-2026-1283836.html'],
       ['Yukon intakes: Yukon News', 'https://yukon-news.com/2026/01/14/with-67-more-spots-for-2026-yukon-nominee-program-intake-opens-soon/'],
-      ['IRCC processing times, December 2026: Immigration News Canada', 'https://immigrationnewscanada.ca/new-ircc-processing-times-december-2026/'],
+      ['IELTS prices: IDP Canada', 'https://ielts.idp.com/canada/about/cost-of-ielts-in-canada'],
+      ['CELPIP prices: CELPIP notice', 'https://www.celpip.ca/notice-of-fee-change-for-celpip-tests/'],
+      ['Credential assessment price: World Education Services', 'https://www.wes.org/evaluations/'],
+      ['Medical exam prices: Moving2Canada', 'https://moving2canada.com/immigration/documents/medical-exam-canadian-immigration/'],
     ]],
   ],
 };

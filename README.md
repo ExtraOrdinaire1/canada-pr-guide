@@ -2,8 +2,10 @@
 
 A guide to permanent residence in Canada. It has:
 
-- all 11 provincial and territorial nominee programs, ranked
-- a step-by-step guide with a checklist for every PNP program
+- a short question-and-answer planner that gives one clear plan, with first steps, time and cost
+- a step-by-step guide with tick boxes for every PNP program and the main federal ones
+- all 11 provincial and territorial nominee programs, ranked and compared side by side
+- plain-word explanations: tap any dotted word to see what it means
 - a search that ranks the provinces for any TEER level, NOC code or job title
 - a student planner for staying or moving
 - score calculators for Express Entry and six provincial grids
@@ -25,6 +27,7 @@ What you type in the calculator stays in your own browser. It is not sent anywhe
 | `js/data-guides.js` | The step-by-step guide for every program |
 | `js/data-rules.js` | Province facts, cut-offs, dates and sources, entered by hand |
 | `js/data-ircc.js` | Government statistics, 2015 to October 2026, made by the script below |
+| `js/data-learn.js` | Word list, common questions, times, costs and what employers must do |
 | `js/data-noc.js` | Every official job code with example titles, made by `tools/build_noc.py` |
 | `js/calc.js` | All scoring, matching and ranking, with the job lists each province publishes |
 | `js/app.js`, `css/site.css` | The pages and their look |

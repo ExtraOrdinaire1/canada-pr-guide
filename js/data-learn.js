@@ -1,0 +1,129 @@
+// Plain-language help: terms, common questions, times, costs and what employers must do. Checked 26 December 2026.
+const LEARN = (() => {
+  const CA = 'https://www.canada.ca/en/immigration-refugees-citizenship/';
+
+  // key: [short name, full name, plain meaning, words on the page that should open it]
+  const terms = {
+    pr: ['PR', 'Permanent residence', 'The right to live, work and study anywhere in Canada for good. After it, you can later apply for citizenship.', []],
+    pnp: ['PNP', 'Provincial Nominee Program', 'A province picks people it needs and recommends them to the federal government for PR. Each province has its own version and rules.', ['PNP']],
+    nomination: ['Nomination', '', 'The province’s official “yes, we want this person”. It is not PR yet. You still apply to the federal government with it.', ['nomination', 'nominated']],
+    ircc: ['IRCC', 'Immigration, Refugees and Citizenship Canada', 'The federal department that makes the final decision on every PR application.', ['IRCC']],
+    ee: ['Express Entry', '', 'The federal online system for skilled workers. You make a free profile, get a score, and the highest scores are invited to apply for PR.', ['Express Entry']],
+    crs: ['CRS', 'Comprehensive Ranking System', 'Your Express Entry score. Age, education, language and work all add points. Higher is better.', ['CRS']],
+    cutoff: ['Cut-off', '', 'The lowest score that was invited in a round. If your score is the same or higher, you would have been invited.', ['cut-off', 'cut-offs']],
+    eoi: ['Expression of interest', 'EOI', 'A short online form that tells a province you are interested. It is not an application. The province picks people from this pool.', ['expression of interest', 'Expression of Interest', 'expressions of interest']],
+    ita: ['Invitation', 'ITA, or Letter of Advice to Apply in Manitoba', 'A message that says you may now send the full application. You usually have 15 to 60 days.', []],
+    noc: ['NOC', 'National Occupational Classification', 'Canada’s list of all jobs. Every job has a five-digit code, such as 63200 for cooks. Programs use it to decide if your job counts.', ['NOC']],
+    teer: ['TEER', 'Training, Education, Experience and Responsibilities', 'The skill level of a job, from 0 (managers) to 5 (short on-the-job training). It is the second digit of the NOC code: 63200 is TEER 3.', ['TEER']],
+    clb: ['CLB', 'Canadian Language Benchmark', 'Canada’s scale for English. CLB 4 is basic, 7 is good, 9 is very good. You prove it with a test such as IELTS or CELPIP.', ['CLB']],
+    nclc: ['NCLC', 'Niveaux de compétence linguistique canadiens', 'The same scale as CLB, but for French.', ['NCLC']],
+    pgwp: ['PGWP', 'Post-graduation work permit', 'A work permit for people who finish an eligible program in Canada. It lets you work for almost any employer. You get it once.', ['PGWP', 'post-graduation work permit', 'post-graduation permit']],
+    open: ['Open work permit', '', 'A permit that lets you work for almost any employer, such as a PGWP or a spousal permit.', ['open permit', 'open work permit', 'open work permits']],
+    closed: ['Employer-specific work permit', 'Also called a closed permit', 'A permit that lets you work only for the employer named on it.', ['employer-specific']],
+    lmia: ['LMIA', 'Labour Market Impact Assessment', 'A paper your employer gets from the government to show it could not find a Canadian for the job.', ['LMIA']],
+    eca: ['ECA', 'Educational credential assessment', 'A report that says what your foreign diploma equals in Canada. You need it only for study outside Canada.', ['ECA', 'credential assessment', 'credential assessments']],
+    cec: ['Canadian Experience Class', 'CEC', 'An Express Entry program for people with at least 1 year of skilled work in Canada.', ['Canadian Experience Class']],
+    fsw: ['Federal Skilled Worker', 'FSW', 'An Express Entry program for skilled workers, including people who have never worked in Canada.', ['Federal Skilled Worker']],
+    aip: ['Atlantic program', 'Atlantic Immigration Program (AIP)', 'A separate PR route for jobs in New Brunswick, Nova Scotia, PEI and Newfoundland and Labrador. The employer must be approved first.', ['Atlantic Immigration Program', 'Atlantic program']],
+    designated: ['Designated employer', '', 'An employer the province or community has approved to hire through a program. Ask before you accept the job.', ['designated employer', 'designated employers']],
+    funds: ['Settlement funds', 'Proof of funds', 'Savings that show you can support yourself when you arrive. Many people already working in Canada do not need them.', ['settlement funds', 'Settlement funds', 'proof of funds', 'Proof of funds']],
+    status: ['Maintained status', '', 'If you ask to extend your permit before it ends, you can usually stay and keep working under the same conditions until you get an answer.', ['maintained status', 'Maintained status']],
+    bowp: ['Bridging permit', 'Bridging open work permit', 'A permit that lets you keep working while IRCC decides on your PR application.', ['bridging permit']],
+    regulated: ['Regulated job', '', 'A job you cannot do without a licence, such as nurse or electrician. Each province has its own licensing body.', ['regulated']],
+    land: ['Landing', '', 'The moment you officially become a permanent resident.', ['landings', 'landed']],
+    gta: ['GTA', 'Greater Toronto Area', 'Toronto, Durham, Halton, Peel and York.', ['GTA']],
+  };
+
+  // How long IRCC says each application takes, updated 7 December 2026: [name, months, people waiting].
+  const times = [
+    ['Canadian Experience Class', 6, 44000], ['Provincial nominee, through Express Entry', 7, 14300], ['Federal Skilled Worker', 9, 53900], ['Quebec skilled worker', 11, 21000],
+    ['Provincial nominee, not through Express Entry', 13, 88800], ['Spouse outside Canada, outside Quebec', 18, 65200], ['Atlantic Immigration Program', 25, 10700], ['Spouse in Canada, outside Quebec', 27, 54500],
+  ];
+  const ircc = { base: [13, 13], ee: [7, 7], both: [7, 13], qc: [11, 11] };
+  const irccId = { aip: [25, 25] };
+  // Province decision times that are published, in months.
+  const decide = { SK: [1.5, 'about 6 weeks'], BC: [3, 'about 3 months'] };
+
+  // Provincial fees in dollars: [low, high].
+  const fee = g => {
+    const m = { 'nb-biz': 2000, 'ns-biz': 2000, 'ns-gradbiz': 2000, 'mb-biz': 2500, 'pe-biz': 10000, 'bc-base': 3800, 'bc-regional': 3800, 'bc-strategic': 3800, 'ab-bizrural': 3500, 'ab-bizgrad': 3500, 'ab-bizforeign': 3500, 'ab-farm': null, 'sk-work': null, 'sk-stu': null, 'nb-crit': null };
+    if (g.id in m) return m[g.id] === null ? null : [m[g.id], m[g.id]];
+    const p = { AB: [1635, 1635], BC: [1750, 1750], MB: [500, 500], NB: [250, 250], NS: [1000, 1000], ON: [1500, 2000], PE: [300, 300], SK: [500, 500], RUR: [0, 0], CA: [0, 0] };
+    return p[g.prov] || null;
+  };
+  // Money for one application. Test, credential and medical prices are set by private companies, so they are ranges.
+  function cost(g, f) {
+    const a = Math.max(1, Number(f.a) || 1), k = Math.max(0, Number(f.k) || 0), rows = [], pf = fee(g), done = () => { const known = rows.filter(r => r[1]); return { rows, low: known.reduce((s, r) => s + r[1][0], 0), high: known.reduce((s, r) => s + r[1][1], 0), missing: known.length < rows.length }; };
+    if (g.id === 'spouse') { // the sponsor is a citizen or PR, so only the other partner and children pay
+      rows.push([`Sponsorship and PR fee${k ? ', $180 for each child' : ''}`, [1260 + 180 * k, 1260 + 180 * k], ''], ['Fingerprints and photo (biometrics)', [85, 85], ''], [`Medical exam for ${k + 1 === 1 ? '1 person' : k + 1 + ' people'}`, [200 * (k + 1), 450 * (k + 1)], 'Price set by the doctor']);
+      return done();
+    }
+    if (g.prov !== 'CA') rows.push(['Province’s fee', pf, pf ? '' : 'Not stated on the pages we read']);
+    rows.push([`IRCC fee: $1,590 for each adult${k ? ', $270 for each child' : ''}`, [1590 * a + 270 * k, 1590 * a + 270 * k], '']);
+    rows.push(['Fingerprints and photo (biometrics)', a > 1 ? [170, 170] : [85, 85], a > 1 ? 'Family maximum' : '']);
+    rows.push(['One language test', [290, 361], 'Plus tax']);
+    if (f.eca) rows.push(['Credential assessment for study outside Canada', [264, 264], 'Plus delivery and tax']);
+    rows.push([`Medical exam for ${a + k === 1 ? '1 person' : a + k + ' people'}`, [200 * (a + k), 450 * (a + k)], 'Price set by the doctor']);
+    return done();
+  }
+
+  // What the employer has to do or have, by province.
+  const employer = {
+    AB: ['Offer a full-time job of at least a year at a real Alberta workplace, not remote or from home', 'Sign the Employer Declaration and Authorization form if asked'],
+    BC: ['Have been in business in BC for at least 1 year', 'Have 5 full-time staff in Metro Vancouver, or 3 elsewhere', 'Complete and sign the Employer Declaration Form'],
+    MB: ['Give you a long-term, full-time job offer', 'Confirm in writing how long you have worked there'],
+    NB: ['Have been active in New Brunswick for 24 months, and not be a hotel or restaurant', 'Complete form NB-004 Employment Information'],
+    NL: ['Have been in business in the province for 2 years', 'Have 2 local full-time staff in St. John’s, or 1 elsewhere', 'Get a Job Vacancy Assessment if you have no work permit'],
+    NS: ['Offer a permanent, full-time job at a fair wage', 'Complete the Employer Information Form (NSNP 200)'],
+    NT: ['Register in the NWT Nominee Program online portal first', 'Send the application for you if you are picked'],
+    ON: ['Have been in business for 3 years with enough revenue ($1 million in the GTA)', 'Have 5 full-time staff in the GTA, or 3 elsewhere', 'Register in the OINP Employer Portal and submit the job offer', 'Apply within 14 days if you are invited'],
+    PE: ['Give you a full-time job offer and supporting papers', 'Get approval from the province first, if you are outside Canada'],
+    SK: ['Register on OASIS and get the job approved (an Employer Position Assessment, about 4 weeks)'],
+    YT: ['Apply for you during a short window, usually in January and July', 'Pay IRCC’s $230 employer fee'],
+  };
+  const JB = 'https://www.jobbank.gc.ca/';
+  const boards = {
+    AB: [['alis, Alberta’s job site', 'https://alis.alberta.ca/look-for-work/']], BC: [['WorkBC', 'https://www.workbc.ca/'], ['Health Match BC, for health jobs', 'https://www.healthmatchbc.org/']], MB: [['Immigrate Manitoba: work', 'https://immigratemanitoba.com/work/']],
+    NB: [['NBjobs', 'https://www.nbjobs.ca/']], SK: [['SaskJobs', 'https://www.saskjobs.ca/']], ON: [['Employment Ontario', 'https://www.ontario.ca/page/employment-ontario']], PE: [['WorkPEI', 'https://www.workpei.ca/']],
+  };
+  const jobLinks = k => [[`Job Bank: jobs in this province`, `${JB}jobsearch/jobsearch?fprov=${k}`], ...(boards[k] || []), ['Job Bank: jobs open to people outside Canada', `${JB}findajob/foreign-candidates`]];
+
+  // What each language level means, with the lowest test scores that reach it.
+  const levels = { 4: 'Basic. Short, simple talk about daily life.', 5: 'Fair. You manage most everyday situations.', 6: 'Fairly good. You can explain problems at work.', 7: 'Good. You follow most conversations and write clear emails.', 8: 'Strong. You are comfortable in most jobs.', 9: 'Very good. You are fluent with few mistakes.', 10: 'Excellent.' };
+
+  const faq = [
+    ['Is a nomination the same as PR?', 'No. The province recommends you, and then the federal government (IRCC) checks your health, police record and papers. IRCC makes the final decision.', null],
+    ['Do I need a job offer?', 'For most provincial programs, yes. The main exceptions are Manitoba’s stream for people with family there, and Express Entry. Saskatchewan has two programs without an offer, but no draws are scheduled for them.', null],
+    ['Can I apply to more than one province?', 'You can often register interest in more than one, but you must honestly plan to live in the province you choose. Some provinces refuse people who already have an application or nomination elsewhere, so read the rules before you send a second full application.', null],
+    ['Which is faster, Express Entry or a regular nomination?', 'Express Entry. IRCC takes about 7 months for nominees who use it and about 13 months for those who do not.', ['IRCC processing times', CA + 'services/application/check-processing-times.html']],
+    ['Can I keep working while I wait?', 'Often, yes. After IRCC confirms it received your PR application, you may be able to get a bridging open work permit. Your nomination must not restrict which employer you work for. If it does, ask the province for a work permit support letter.', ['Bridging open work permit', CA + 'services/work-canada/pr-work-permits/bridging.html']],
+    ['What if my work permit ends soon?', 'Apply to extend it before it ends, so you can usually stay and keep working while you wait. A profile in Express Entry or a provincial pool does not extend your permit.', ['Bridging open work permit', CA + 'services/work-canada/pr-work-permits/bridging.html']],
+    ['Can I change jobs after I am nominated?', 'Ask the province first. Most nominations are tied to your job. If you lose or leave the job, the province can withdraw the nomination, and IRCC will then refuse your PR application.', ['IRCC instructions on nominees', CA + 'corporate/publications-manuals/operational-bulletins-manuals/permanent-residence/economic-classes/provincial-nominees/examination-granting-permanent-residence-provincial-nominee.html']],
+    ['Can I move to another province after I get PR?', 'Permanent residents have the right to live anywhere in Canada. But you must truly plan to live in the province that nominated you when you apply and when you land. Leaving at once can look like you were not honest, so keep proof of your real plans and get advice first.', null],
+    ['Can my family come with me?', 'Yes. Your spouse or partner and your dependent children can be on the same application. You must list them all, even if they are not coming, and they need a medical exam too.', ['Medical exams', CA + 'services/application/medical-police/medical-exams/requirements-permanent-residents.html']],
+    ['When do I do the medical exam?', 'With Express Entry: after your invitation and before you apply. For all other applications: wait for IRCC’s instructions, then do it within 30 days.', ['Medical exams', CA + 'services/application/medical-police/medical-exams/requirements-permanent-residents.html']],
+    ['Do I need a consultant or lawyer?', 'No. You can do every step yourself. If you pay someone, they must be a licensed consultant (RCIC), a lawyer or a Quebec notary. Paying does not make your application faster.', ['Find a licensed consultant', 'https://college-ic.ca/protecting-the-public/find-an-immigration-consultant']],
+    ['Someone wants money for a job offer. Is that normal?', 'No. Employers and recruiters may not charge you for a job. A false job offer can get you refused and banned. Walk away and report it.', ['Immigration fraud and scams', CA + 'services/protect-fraud.html']],
+    ['How long are my test results good for?', 'Two years. They must still be valid when you create your profile and when you apply for PR.', ['Language results', CA + 'services/immigrate-canada/express-entry/documents/language-test.html']],
+    ['What if I am refused?', 'Read the reason in the letter. Most provinces let you ask for a review if they made a mistake, within a short deadline. You can also fix the problem and apply again, or try another program.', null],
+  ];
+
+  const message = k => `Hello,
+
+Thank you for speaking with me about the [job title] position. I enjoyed our talk and I would like to work with you.
+
+I plan to build my life in ${k || '[province]'}, and I hope to become a permanent resident through the provincial nominee program. May I ask three questions?
+
+1. Is this job full-time and permanent?
+2. Would you be willing to support a provincial nominee application if I do well in the role?
+3. How long has the company been in business in the province, and about how many full-time staff do you have?
+
+I can send you a short list of what the program asks from an employer, and I would do most of the paperwork.
+
+Thank you for your time,
+[Your name]
+[Phone and email]`;
+
+  return { terms, times, ircc, irccId, decide, fee, cost, employer, jobLinks, levels, faq, message };
+})();
+if (typeof module !== 'undefined') module.exports = LEARN;

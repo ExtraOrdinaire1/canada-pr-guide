@@ -394,7 +394,8 @@ const CALC = (() => {
     const y = { ...x };
     if (x.score && grids[x.prov]) {
       // Score on the first day the person can apply, or after 12 months if that is still too low.
-      const cut = x.score.cut, at = m => grids[x.prov]({ ...base, offer: x.prov, live: x.prov, jobMonths: m, canMonths: teer <= 3 ? Math.max(m, Number(base.canMonths) || 0) : 0, area: 'other' });
+      const cut = x.score.cut, had = base.offer === x.prov ? Number(base.jobMonths) || 0 : 0;
+      const at = m => grids[x.prov]({ ...base, offer: x.prov, live: x.prov, jobMonths: had + m, canMonths: teer <= 3 ? Math.max(had + m, Number(base.canMonths) || 0) : 0, area: base.offer === x.prov ? base.area : 'other' });
       let t = x.wait, g = at(t);
       if (!cut || g.total < cut) { t = Math.max(12, x.wait); g = at(t); }
       y.proj = { value: g.total, cut, max: g.max, months: t };
@@ -547,6 +548,29 @@ const CALC = (() => {
     return { rows, teer, noc, base, qc: list.find(x => x.prov === 'QC') };
   }
 
-  return { teerRank, findNoc, JOBS, DEFAULT, TESTS, FIELDS, LEVELS, plan, derive, crs, fsw, grids, match, advise, toClb, stats, ranked, rank, parts, MEASURES, PRESETS, is };
+  // Start-here planner: a short set of plain answers turned into one plan and its backups.
+  const ENG = { 0: 5, 4: 4, 5: 5, 6: 6, 7: 7, 9: 9 };
+  function myPlan(w) {
+    const noc = /^\d{5}$/.test(w.noc || '') ? w.noc : '', teer = noc ? Number(noc[1]) : Number(w.teer), inCanada = w.where !== 'abroad', months = Number(w.exp) || 0, c = ENG[w.clb] || 5;
+    const studied = ['pgwp', 'study'].includes(w.where), working = inCanada && w.where !== 'study' && months > 0 && !!w.prov && w.prov !== 'NU';
+    const p = { ...DEFAULT, age: Number(w.age) || 28, partner: w.tie === 'spouse' ? 'cit' : 'no', edu: w.edu || (teer <= 1 ? 'bach' : teer <= 3 || studied ? 'two' : 'hs'), studyProv: studied ? w.study : '', studyLen: studied ? '2' : '0', pub: true, grad: '1', creds: '1',
+      permit: { work: 'work', pgwp: 'pgwp', study: 'study', open: 'open', abroad: 'none' }[w.where], live: inCanada ? w.prov : 'XX', noc, teer, offer: working ? w.prov : '', jobMonths: working ? months : 0,
+      canMonths: working && teer <= 3 ? months : 0, forYears: working ? 0 : Math.floor(months / 12), wage: WAGE[teer], income: working ? WAGE[teer] * 2080 * Math.min(1, months / 12) : 0, area: 'other', cert: false, test: 'clb', r: c, w: c, l: c, s: c, fr: Number(w.fr) || 0, sibling: false, relative: w.tie === 'mb' ? 'MB' : '' };
+    const m = match(p), stayOnly = w.move === 'no' && inCanada, here = inCanada ? w.prov : '';
+    const near = x => !here || x.prov === here || x.prov === 'CA' || (x.prov === 'ATL' && ATL.includes(here));
+    const routes = m.list.filter(x => x.status !== 'no' && !['fsw', 'fst'].includes(x.id) && !x.id.startsWith('cat-') && (x.id !== 'fcip' || p.fr >= 5) && (x.id !== 'french' || p.fr >= 7)).map(x => {
+      const y = effort(x, p, teer); y.here = here && near(y) && y.prov !== 'CA';
+      if (x.id === 'rcip' || x.id === 'fcip') { y.sel = 3; y.effort += 19; }
+      if (here && !y.here && y.prov !== 'CA') y.effort += 3; // moving has a cost of its own
+      return y;
+    }).filter(x => !stayOnly || near(x)).sort(byEffort);
+    const fed = m.list.find(x => x.id === 'cec'), sure = routes.filter(x => x.prov !== 'CA' || x.sel < 3);
+    const best = m.list.find(x => x.id === 'spouse' && x.status === 'yes') || sure[0] || routes[0] || null;
+    const seen = new Set(best ? [best.prov] : []), back = [];
+    for (const x of sure) if (best && x.id !== best.id && !seen.has(x.prov) && back.length < 3) { seen.add(x.prov); back.push(x); }
+    return { p, teer, best, back, routes, crs: m.scores.crs.total, fed, here };
+  }
+
+  return { myPlan, teerRank, findNoc, JOBS, DEFAULT, TESTS, FIELDS, LEVELS, plan, derive, crs, fsw, grids, match, advise, toClb, stats, ranked, rank, parts, MEASURES, PRESETS, is };
 })();
 if (typeof module !== 'undefined') module.exports = CALC;
