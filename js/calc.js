@@ -24,7 +24,7 @@ const CALC = (() => {
     age: '', partner: 'no', fam: 1, edu: 'none', studyProv: '', studyLen: '0', pub: false, grad: '', creds: '1',
     permit: 'none', live: '', noc: '', teer: '', canMonths: 0, forYears: 0,
     offer: '', jobMonths: 0, wage: 0, income: 0, area: '', cert: false,
-    test: 'clb', r: 0, w: 0, l: 0, s: 0, fr: 0, sibling: false, relative: '', spEdu: 'none', spLang: 0, spCan: 0,
+    test: 'clb', r: 0, w: 0, l: 0, s: 0, fr: 0, sibling: false, relative: '', friendMb: false, spEdu: 'none', spLang: 0, spCan: 0,
   };
   const ATL = ['NB', 'NS', 'PE', 'NL'];
   const eduRank = { none: 0, hs: 1, one: 2, two: 3, bach: 4, twoplus: 5, masters: 6, phd: 7 };
@@ -87,8 +87,11 @@ const CALC = (() => {
     const canMonths = Math.max(0, Number(p.canMonths) || 0), forYears = Math.max(0, Number(p.forYears) || 0);
     const jobMonths = p.offer ? Math.max(0, Number(p.jobMonths) || 0) : 0;
     const canYears = Math.floor(canMonths / 12);
+    // jobMonths: time in the present job, wherever it is. there: the part of it worked in the province of the job offer.
+    // worked(k): months worked in one province. Without a full work history, only work in the province where the person lives is known.
+    const there = p.there === undefined ? jobMonths : Math.max(0, Number(p.there) || 0), worked = k => p.at ? p.at[k] || 0 : p.live === k ? canMonths : 0;
     return {
-      ...p, noc: valid ? noc : '', valid, teer, en, minEn, fr, best: Math.max(minEn, fr), canMonths, canYears, forYears, jobMonths,
+      ...p, there, worked, noc: valid ? noc : '', valid, teer, en, minEn, fr, best: Math.max(minEn, fr), canMonths, canYears, forYears, jobMonths,
       age: Number(p.age) || 0, wage: Number(p.wage) || 0, income: Number(p.income) || 0, len: p.studyLen === 'm' ? 3 : Number(p.studyLen) || 0,
       gradYears: Number(p.grad) || 9, edu: p.edu, er: eduRank[p.edu] || 0,
       spouse: p.partner === 'yes', skilledMonths: canMonths + forYears * 12, skilledYears: Math.floor(canMonths / 12 + forYears),
@@ -149,15 +152,39 @@ const CALC = (() => {
     return { total: sum(parts), parts, max: 100, pass: 67 };
   }
 
+  const EXTRA = 600, CRS_MAX = 570 + 100 + EXTRA; // core factors, skill combinations, extra points
+  // What each official grid counts that this calculator leaves out or simplifies. Shown beside every score.
+  const UNASKED = {
+    CRS: [],
+    FSW: ['Your partner’s study in Canada, and a relative who lives here with your partner, are not counted'],
+    ON: [],
+    BC: ['BC counts only work related to the job. We count all your skilled work, so your real score can be lower'],
+    AB: ['A job offer in police work, tourism or an endorsed rural community adds 6 points. We do not ask about it'],
+    SK: ['Saskatchewan counts only work related to your job or training. We count all your skilled work, so your real score can be lower'],
+    MB: ['An invitation under a Strategic Initiative adds 500 points. We do not ask about it', 'Manitoba takes away 100 points if your partner worked in another province, and 100 if your partner studied there. We do not ask about that'],
+    NT: ['Education that matches your job can add up to 20 points. We do not ask about it'],
+  };
+  // Manitoba's first check for people outside the province: 60 of 100 points. https://immigratemanitoba.com/mpnp/skilled-worker/swo/eligibility/
+  function mbOver(p) {
+    const d = derive(p), y = Math.floor((p.work5 === undefined ? d.canMonths + d.forYears * 12 : p.work5) / 12), at = c => pick([[8, 20], [7, 18], [6, 16], [5, 14], [4, 12]], c);
+    const parts = {
+      language: at(d.best) + (Math.min(d.minEn, d.fr) >= 5 ? 5 : 0), age: d.age >= 21 && d.age <= 45 ? 10 : { 18: 4, 19: 6, 20: 8, 46: 8, 47: 6, 48: 4, 49: 2 }[d.age] || 0, work: [0, 8, 10, 12, 15][Math.min(4, y)],
+      education: Math.max({ none: 0, hs: 0, one: 14, two: 20, bach: 20, twoplus: 20, masters: 25, phd: 25 }[d.edu], d.cert && is.trade(d.noc) ? 14 : 0),
+      'Manitoba connection': Math.max(d.relative === 'MB' ? 20 : 0, d.worked('MB') >= 6 ? 12 : 0, d.studyProv === 'MB' ? (d.len >= 2 ? 12 : d.len >= 1 ? 10 : 0) : 0, d.friendMb ? 10 : 0),
+    };
+    return { total: sum(parts), parts, max: 100, pass: 60 };
+  }
+  // The same person with a new job offer in province k. Months worked somewhere else never count as months there.
+  const asIf = (p, k) => p.offer === k ? p : { ...p, offer: k, there: 0 };
   const grids = {
     ON(p) {
       const d = derive(p), here = d.offer === 'ON', n = d.noc[0];
-      const inOnt = d.live === 'ON' ? Math.max(d.canMonths, d.jobMonths) : 0;
+      const inOnt = d.live === 'ON' ? Math.max(d.worked('ON'), p.at ? 0 : d.jobMonths) : 0; // only for people who work in Ontario now
       const parts = {
         'job level': d.teer <= 1 ? 9 : d.teer <= 3 ? 6 : 0,
         'job type': { 3: 10, 7: 8, 2: 6, 0: 4, 1: 4, 4: 4, 8: 4, 9: 4, 5: 2, 6: 2 }[n] || 0,
         wage: pick([[40, 15], [35, 12], [30, 10], [25, 8], [20, 5]], d.wage),
-        'time in job': here && d.jobMonths >= 6 ? (d.jobMonths > 24 ? 18 : d.jobMonths > 12 ? 15 : 12) : (inOnt > 24 ? 12 : inOnt > 12 ? 9 : inOnt >= 6 ? 6 : 0),
+        'time in job': here && d.there >= 6 ? (d.there > 24 ? 18 : d.there > 12 ? 15 : 12) : (inOnt > 24 ? 12 : inOnt > 12 ? 9 : inOnt >= 6 ? 6 : 0),
         earnings: pick([[80000, 10], [70000, 8], [50000, 6], [30000, 4]], d.income),
         permit: d.permit === 'study' ? 5 : d.permit === 'none' ? 0 : 10,
         education: { none: 0, hs: 0, one: 5, two: 5, bach: 6, twoplus: 6, masters: 8, phd: 10 }[d.edu],
@@ -175,7 +202,7 @@ const CALC = (() => {
     BC(p) {
       const d = derive(p), here = d.offer === 'BC', y = d.skilledYears;
       const parts = {
-        experience: cap(pick([[5, 20], [4, 16], [3, 12], [2, 8], [1, 4], [0, 1]], y) + (d.canYears >= 1 ? 10 : 0) + (here && d.jobMonths > 0 ? 10 : 0), 40),
+        experience: cap(pick([[5, 20], [4, 16], [3, 12], [2, 8], [1, 4], [0, 1]], y) + (d.canYears >= 1 ? 10 : 0) + (here && d.there > 0 ? 10 : 0), 40),
         education: cap({ none: 0, hs: 0, one: 5, two: 5, bach: 15, twoplus: 15, masters: 22, phd: 27 }[d.edu] + (d.studyProv === 'BC' ? 8 : d.studyProv ? 6 : 0) + (d.cert ? 5 : 0), 40),
         language: cap(pick([[9, 30], [8, 25], [7, 20], [6, 15], [5, 10], [4, 5]], d.best) + (d.minEn >= 4 && d.fr >= 4 ? 10 : 0), 40),
         wage: Math.max(0, Math.min(55, Math.floor(d.wage) - 15)),
@@ -196,7 +223,7 @@ const CALC = (() => {
         'studied in Canada': d.studyProv === 'AB' ? 10 : d.studyProv ? 6 : 0,
         language: Math.max(pick([[6, 10], [5, 8], [4, 5]], d.minEn), pick([[6, 8], [5, 5], [4, 3]], d.fr)) + (d.minEn >= 4 && d.fr >= 4 ? 3 : 0),
         experience: tot >= 12 ? 11 : tot >= 6 ? 7 : tot > 0 ? 3 : 0,
-        'Canadian experience': here && d.live === 'AB' && d.jobMonths >= 6 ? 10 : Math.max(d.canMonths, d.jobMonths) >= 6 ? 6 : 0,
+        'Canadian experience': here && d.live === 'AB' && d.there >= 6 ? 10 : Math.max(d.canMonths, d.jobMonths) >= 6 ? 6 : 0,
         age: d.age < 18 ? 0 : d.age <= 20 ? 3 : d.age <= 34 ? 5 : d.age <= 49 ? 4 : 3,
         family: d.relative === 'AB' ? 8 : 0,
         'job offer': here ? 10 : 0,
@@ -210,7 +237,7 @@ const CALC = (() => {
       const d = derive(p), y = d.skilledYears, old = Math.max(0, Math.min(5, y - 5));
       const lang = c => pick([[8, 20], [7, 18], [6, 16], [5, 14], [4, 12]], c), lang2 = c => pick([[8, 10], [7, 8], [6, 6], [5, 4], [4, 2]], c);
       const offer = d.offer === 'SK' && d.teer <= 3 ? 30 : 0;
-      const link = (d.relative === 'SK' ? 20 : 0) + (d.live === 'SK' && d.canMonths >= 12 ? 5 : 0) + (d.studyProv === 'SK' ? 5 : 0);
+      const link = (d.relative === 'SK' ? 20 : 0) + ((p.at ? p.sk5 : d.worked('SK')) >= 12 ? 5 : 0) + (d.studyProv === 'SK' ? 5 : 0);
       const parts = {
         education: Math.max({ none: 0, hs: 0, one: 12, two: 15, bach: 20, twoplus: 20, masters: 23, phd: 23 }[d.edu], d.cert && is.trade(d.noc) ? 20 : 0),
         'work in last 5 years': Math.min(y, 5) * 2,
@@ -223,25 +250,28 @@ const CALC = (() => {
       return { total: sum(parts), parts, max: 110, cut: 60, label: 'pass mark' };
     },
     MB(p) {
-      const d = derive(p), here = d.offer === 'MB', y = d.skilledYears;
+      const d = derive(p), here = d.offer === 'MB', y = p.work5 === undefined ? d.skilledYears : Math.floor(p.work5 / 12); // any full-time work in the last 5 years
       const one = c => pick([[8, 25], [7, 22], [6, 20], [5, 17], [4, 12]], c);
       const enPts = d.en.reduce((a, c) => a + one(c), 0), frPts = one(d.fr) * 4;
       const ageT = { 18: 20, 19: 30, 20: 40, 46: 40, 47: 30, 48: 20, 49: 10 };
-      const adapt = here && d.jobMonths >= 6 ? 500 : d.relative === 'MB' ? 200 : d.studyProv === 'MB' ? (d.len >= 2 ? 100 : 50) : d.live === 'MB' && d.canMonths >= 6 ? 100 : 0;
+      // Only the best connection counts. https://immigratemanitoba.com/mpnp/apply/eoi/
+      const adapt = Math.max(here && d.there >= 6 ? 500 : 0, d.relative === 'MB' ? 200 : 0, d.worked('MB') >= 6 ? 100 : 0, d.studyProv === 'MB' ? (d.len >= 2 ? 100 : 50) : 0, d.friendMb ? 50 : 0);
       const parts = {
         language: cap(Math.max(enPts, frPts) + (Math.min(d.minEn, d.fr) >= 5 ? 25 : 0), 125),
         age: d.age >= 21 && d.age <= 45 ? 75 : ageT[d.age] || 0,
         work: cap([0, 40, 50, 60, 75][Math.min(y, 4)], 75) + (here && d.cert ? 100 : 0),
-        education: { none: 0, hs: 0, one: 70, two: 100, bach: 110, twoplus: 115, masters: 125, phd: 125 }[d.edu],
+        education: Math.max({ none: 0, hs: 0, one: 70, two: 100, bach: 110, twoplus: 115, masters: 125, phd: 125 }[d.edu], d.cert && is.trade(d.noc) ? 70 : 0),
         'Manitoba connection': cap(adapt + (here && d.area && d.area !== 'core' ? 50 : 0), 500),
-        'ties to other provinces': (d.studyProv && d.studyProv !== 'MB' ? -100 : 0) + (d.live && d.live !== 'MB' && d.live !== 'XX' && d.canMonths >= 6 ? -100 : 0),
+        'ties to other provinces': (d.studyProv && d.studyProv !== 'MB' ? -100 : 0) + ((p.at ? Object.entries(p.at).some(([k, m]) => !['MB', 'XX'].includes(k) && m >= 1) : d.live && !['MB', 'XX'].includes(d.live) && d.canMonths >= 1) ? -100 : 0),
       };
-      return { total: Math.max(0, sum(parts)), parts, max: 1000, cut: 816, label: 'lowest score, 22 Oct 2026' };
+      // Which round fits this job. Some rounds took every eligible profile in a job group, so no lowest score exists. https://immigratemanitoba.com/draws/
+      const n = d.noc, [cut, label] = /^[234]/.test(n) ? [0, 'the round of 3 Dec 2026 for this job group published no lowest score'] : /^[89]/.test(n) ? [0, 'the round of 5 Nov 2026 for this job group published no lowest score'] : /^72/.test(n) ? [731, 'trades, 27 Aug 2026'] : d.studyProv === 'MB' ? [816, 'Manitoba graduates, 22 Oct 2026'] : [846, 'all jobs, 22 Oct 2026'];
+      return { total: Math.max(0, sum(parts)), parts, max: 1000, cut, label, tie: adapt > 0 };
     },
     NT(p) {
       const d = derive(p), here = d.offer === 'NT', y = d.skilledYears + (d.teer > 3 ? Math.floor(d.jobMonths / 12) : 0), m = d.skilledMonths + (d.teer > 3 ? d.jobMonths : 0);
       const one = c => pick([[8, 25], [7, 22], [6, 20], [5, 17], [4, 12]], c), enPts = d.en.reduce((a, c) => a + one(c), 0);
-      const inNt = here ? Math.floor(d.jobMonths / 12) : 0;
+      const inNt = Math.floor(Math.max(d.worked('NT'), here ? d.there : 0) / 12);
       const parts = {
         language: Math.max(enPts, one(d.fr) * 4) + (Math.min(d.minEn, d.fr) >= 5 ? 25 : 0),
         age: d.age < 18 ? 0 : d.age <= 20 ? 40 : d.age <= 44 ? 50 : d.age <= 49 ? 30 : 10,
@@ -260,10 +290,18 @@ const CALC = (() => {
   };
 
   // What a single change would add to the CRS score.
+  // Every line of the CRS score, in order. The lines always add up to the total, also when the 600-point limit cuts something off.
+  function crsRows(p) {
+    const c = crs(p), plus = sum(c.extra) + c.nom, rows = [['Age', c.core.age], ['Education', c.core.education], ['First language', c.core['first language']], ['Second language', c.core['second language']], ['Canadian work and wage level', c.core['Canadian work and wage level']], ['Spouse or partner', c.spouse], ['Skill combinations', c.transfer], ...Object.entries(c.extra)];
+    if (c.nom) rows.push(['Nomination through Express Entry', c.nom]); if (plus > EXTRA) rows.push([`Over the ${EXTRA}-point limit on extra points`, EXTRA - plus]);
+    return rows;
+  }
+  // A nomination through Express Entry adds 600, but all extra points together stop at 600. So the real gain is 600 minus the extra points already counted.
+  function nomination(p) { const a = crs({ ...p, nominated: false }), b = crs({ ...p, nominated: true }); return { extra: sum(a.extra), limit: EXTRA, gain: b.total - a.total, from: a.total, to: b.total }; }
   function advise(p) {
     const base = crs(p).total, d = derive(p), out = [];
     const tryIt = (label, change) => { const g = crs({ ...p, ...change }).total - base; if (g > 0) out.push([label, g]); };
-    tryIt('Get a provincial nomination', { nominated: true });
+    tryIt('Get a nomination through Express Entry', { nominated: true });
     if (d.minEn < 9) tryIt('Reach CLB 9 in all four English abilities', { test: 'clb', r: Math.max(9, d.en[0]), w: Math.max(9, d.en[1]), l: Math.max(9, d.en[2]), s: Math.max(9, d.en[3]) });
     else if (d.minEn < 10) tryIt('Reach CLB 10 in all four English abilities', { test: 'clb', r: 10, w: 10, l: 10, s: 10 });
     if (d.fr < 7) tryIt('Learn French to NCLC 7', { fr: 7 });
@@ -365,6 +403,6 @@ const CALC = (() => {
     }
     return { teer: null, jobs: out.sort((a, b) => b.pts - a.pts || a.code.localeCompare(b.code)).slice(0, 12) };
   }
-  return { aipNo, aipSel, toClb, findNoc, JOBS, DEFAULT, TESTS, derive, crs, fsw, grids, advise, stats, ranked, rank, parts, MEASURES, PRESETS, is };
+  return { asIf, mbOver, crsRows, nomination, CRS_MAX, EXTRA, UNASKED, aipNo, aipSel, toClb, findNoc, JOBS, DEFAULT, TESTS, derive, crs, fsw, grids, advise, stats, ranked, rank, parts, MEASURES, PRESETS, is };
 })();
 if (typeof module !== 'undefined') module.exports = CALC;

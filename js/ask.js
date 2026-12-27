@@ -22,7 +22,7 @@ const ASK = (() => {
     cert: { n: 'if you hold a licence for the job', s: 'job', q: 'Do you hold a Canadian licence or trade certificate for this job?', t: 'sel', o: () => [['must', 'Yes, and the law requires it for this job'], ['yes', 'Yes, but the law does not require it'], ['no', 'No']], h: 'For example a nursing licence, or a certificate of qualification in a trade.' },
     working: { n: 'if you work in this job now', s: 'job', q: 'Are you working in this job now?', t: 'yn', o: () => YN },
     start: { n: 'when you started your job', s: 'job', q: 'When did you start with this employer?', t: 'date', when: works },
-    hrs: { n: 'your weekly hours', s: 'job', q: 'How many hours do you work in a normal week?', t: 'num', min: 1, max: 80, when: works, h: 'Full-time means 30 hours or more.' },
+    hrs: { n: 'your weekly hours', s: 'job', q: 'How many hours do you work in a normal week?', t: 'num', min: 1, max: 80, step: 'any', when: works, h: 'Full-time means 30 hours or more. Half hours are fine, such as 37.5.' },
     town: { n: 'the community your job is in', s: 'job', q: m => m.live === 'AB' ? 'Is your job in one of these Alberta communities?' : 'Is your job in one of these places?', t: 'sel', o: m => withNone(T.places(m.live)), when: m => works(m) && T.places(m.live).length > 0, h: 'Some programs work only in named communities, and many of those want you to work there first.' },
     support: { n: 'if your employer will give you a permanent offer', s: 'job', q: 'Will your employer give you a permanent, full-time job offer for PR?', t: 'yn', o: () => [['yes', 'Yes'], ['no', 'No'], ['ask', 'I have not asked yet']], when: works },
     anyPast: { n: 'your earlier jobs', s: 'past', q: 'Have you had any other paid job in the last 10 years, in Canada or abroad?', t: 'yn', o: () => YN, h: 'Leave out work you did as a full-time student, self-employment and work without a permit. Most programs do not count it.' },
@@ -36,7 +36,7 @@ const ASK = (() => {
     test: { n: 'your language test', s: 'lang', q: 'Have you taken an approved language test in the last 2 years?', t: 'yn', o: () => YN, h: 'IELTS General Training, CELPIP General, PTE Core, TEF Canada or TCF Canada.' },
     clb: { n: 'your English level', s: 'lang', q: 'What is your lowest English level of the four skills?', t: 'sel', o: () => CLB, when: m => m.test === 'yes', h: 'Not sure? <a href="#learn-levels">See which test scores match each level</a>.' },
     fr: { n: 'your French level', s: 'lang', q: 'What is your lowest French level of the four skills?', t: 'sel', o: () => FR },
-    age: { n: 'your age', s: 'you', q: 'How old are you?', t: 'num', min: 16, max: 75 },
+    age: { n: 'your age', s: 'you', q: 'How old are you?', t: 'num', min: 16, max: 75, whole: 1 },
     partner: { n: 'if you have a partner', s: 'you', q: 'Do you have a spouse or partner?', t: 'sel', o: () => [['none', 'No'], ['cit', 'Yes, a citizen or permanent resident'], ['yes', 'Yes, coming with me'], ['not', 'Yes, but not coming to Canada']] },
     relative: { n: 'if you have a relative in Canada', s: 'you', q: 'Does a close relative who is a citizen or permanent resident live in Canada?', t: 'sel', o: () => [['no', 'No'], ...yesIn()], when: m => !(works(m) && m.permit !== 'none' && !['MB', 'XX', ''].includes(m.live)) },
     mb: { n: 'if someone in Manitoba would support you', s: 'you', q: 'Would a friend or distant relative who lives in Manitoba support your application?', t: 'yn', o: () => YN, when: m => F.relative.when(m) && !!m.relative && m.relative !== 'MB' && m.studyProv !== 'MB', h: 'Manitoba has a stream for people with a tie there. The person must be a citizen or permanent resident who has lived there for a year.' },
@@ -54,7 +54,7 @@ const ASK = (() => {
     wage: { q: 'Hourly wage ($)', t: 'num', min: 0, max: 500, step: 'any' }, area: { q: 'Where is the job?', t: 'sel', o: () => [['core', 'Toronto, Metro Vancouver, Calgary, Edmonton or Winnipeg'], ['near', 'Rest of the GTA, or the Fraser Valley'], ['other', 'Another city, town or rural area'], ['north', 'Northern Ontario']] },
     income: { q: 'Canadian income last year ($)', t: 'num', min: 0, max: 2000000, step: 'any', when: m => m.live === 'ON' || m.offer === 'ON', h: 'From your tax notice. Ontario uses it.' },
     sibling: { n: 'if a brother or sister lives in Canada', q: 'Is a brother or sister in Canada a citizen or permanent resident?', t: 'yn', o: () => YN }, relative: { ...F.relative, when: m => !F.relative.when(m) },
-    spEdu: { q: 'Your partner’s education', t: 'sel', o: () => EDU, when: couple }, spLang: { q: 'Your partner’s language level, lowest of four', t: 'num', min: 0, max: 12, when: couple }, spCan: { q: 'Your partner’s years of skilled work in Canada', t: 'num', min: 0, max: 40, when: couple },
+    spEdu: { q: 'Your partner’s education', t: 'sel', o: () => EDU, when: couple }, spLang: { q: 'Your partner’s language level, lowest of four', t: 'num', min: 0, max: 12, whole: 1, when: couple }, spCan: { q: 'Your partner’s years of skilled work in Canada', t: 'num', min: 0, max: 40, when: couple },
   };
   const SECT = [['permit', 'Your permit'], ['place', 'Where you live'], ['job', 'Your job'], ['past', 'Earlier jobs'], ['school', 'School'], ['lang', 'Language'], ['you', 'You and your family'], ['move', 'Moving and job offers']];
   const asked = (me, s) => Object.keys(F).filter(k => (!s || F[k].s === s) && (!F[k].when || F[k].when(me)));
@@ -72,14 +72,23 @@ const ASK = (() => {
     if (k === 'anyPast') me.past = v === 'yes' ? (me.past.length ? me.past : [blankPast()]) : []; if (k === 'test' && v === 'no') Object.assign(me, { clb: '', kind: '', r: '', w: '', l: '', s: '' });
     for (const x of Object.keys(F)) if (F[x].when && x !== 'past' && !F[x].when(me) && me[x] !== '' && !(x === 'relative')) me[x] = '';
   }
+  // Score ranges of each English test: lowest, highest, step.
+  const TESTS = { clb: [0, 12, 1, 'a CLB level'], celpip: [0, 12, 1, 'a CELPIP score'], ielts: [0, 9, .5, 'an IELTS score'], pte: [10, 90, 1, 'a PTE Core score'] };
+  const REAL = 'This is not a full, real date. Check the day, month and year.';
   // What is wrong with an answer that cannot be true. Such an answer is not used.
   function wrong(me, k, v, today, row) {
     if (v === '') return ''; const f = row === undefined ? F[k] || FX[k] || {} : k === 'hrs' ? F.hrs : ['from', 'to'].includes(k) ? { t: 'date' } : {}, p = row === undefined ? null : me.past[row];
-    if (f.t === 'num') return !(Number(v) >= f.min && Number(v) <= f.max) ? `Enter a number from ${f.min} to ${f.max}.` : '';
+    if (f.t === 'num') {
+      const n = Number(v), T = row === undefined && ['r', 'w', 'l', 's'].includes(k) && TESTS[me.kind];
+      if (T) return !(n >= T[0] && n <= T[1]) || n / T[2] % 1 ? `Enter ${T[3]} from ${T[0]} to ${T[1]}${T[2] < 1 ? ', in steps of 0.5' : ''}.` : '';
+      return !(n >= f.min && n <= f.max) ? `Enter a number from ${f.min} to ${f.max}.` : f.whole && n % 1 ? 'Enter a whole number.' : '';
+    }
     if (f.t !== 'date') return '';
-    if (v < '1950-01-01' || v > '2099-12-31') return 'Enter the full date.'; if (['start', 'since', 'from'].includes(k) && v > today) return 'This date is in the future.';
+    if (!/^\d{4}-\d\d-\d\d$/.test(v) || v < '1950-01-01' || v > '2099-12-31' || new Date(v + 'T00:00:00Z').toISOString().slice(0, 10) !== v) return REAL; if (['start', 'since', 'from'].includes(k) && v > today) return 'This date is in the future.';
+    // No permit runs for 10 years and no school plan is that long, so a year like 2072 is a typing mistake.
+    if (['end', 'studyEnd', 'offerFrom'].includes(k) && Number(v.slice(0, 4)) - Number(today.slice(0, 4)) > 10) return 'This is more than 10 years away. Check the year.'; if (k === 'end' && v < '2015-01-01') return 'This is many years ago. Check the year.';
     return p && ((k === 'to' && p.from && v < p.from) || (k === 'from' && p.to && p.to < v)) ? 'The last day is before the first day.' : '';
   }
-  return { F, FX, SECT, EDU, PERMITS, LENS, blank, blankPast, asked, has, count, name, text, set, wrong, studied, works };
+  return { REAL, F, FX, SECT, EDU, PERMITS, LENS, blank, blankPast, asked, has, count, name, text, set, wrong, studied, works };
 })();
 if (typeof module !== 'undefined') module.exports = ASK;

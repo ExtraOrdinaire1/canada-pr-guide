@@ -1,0 +1,42 @@
+// Warns about old or missing sources.   node tools/check_sources.mjs           checks dates and gaps, needs no network
+//                                       node tools/check_sources.mjs --links   also opens every outside link (about a minute)
+import { createRequire } from 'node:module';
+import { execFile } from 'node:child_process';
+import { devNull } from 'node:os';
+import { readFileSync, readdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), need = createRequire(import.meta.url), js = n => need(join(ROOT, 'js', n + '.js'));
+const RULES = js('data-rules'), GUIDES = js('data-guides'), LEARN = js('data-learn'), WAITS = js('data-waits'), HIRING = js('data-hiring'), CHECK = js('check');
+const now = Date.now(), days = d => Math.floor((now - Date.parse(d)) / 864e5), warn = [], bad = [], CI = !!process.env.GITHUB_ACTIONS;
+
+if (days(RULES.read) > 90) warn.push(`The rules were last read ${days(RULES.read)} days ago, on ${RULES.checked}.`);
+for (const g of GUIDES.list) {
+  if (days(g.read) > 90) warn.push(`Guide ${g.id} was last read ${days(g.read)} days ago.`);
+  if (!g.links.length) bad.push(`Guide ${g.id} has no source.`);
+  if (new URL(g.links[0][1]).pathname === '/') warn.push(`Guide ${g.id} points to a home page, not to its own rules.`);
+}
+const open = GUIDES.list.filter(g => RULES.prov[g.prov] && RULES.prov[g.prov].src !== 'official').length; if (open) warn.push(`${open} guides are not confirmed on an official site (Prince Edward Island and Yukon).`);
+for (const b of CHECK.BOOK) if (!/^https:/.test(b.src)) bad.push(`Program ${b.id} has no source.`);
+for (const [d, t] of RULES.dates) if (days(d + ' UTC') > 0) warn.push(`A date under “coming up” has passed: ${d}, ${t}.`);
+if (Date.parse(LEARN.lowWage.until) < now) warn.push(`The LMIA city rates ended on ${LEARN.lowWage.until}.`);
+if (days(WAITS.updated + ' UTC') > 45) warn.push(`IRCC waiting times are from ${WAITS.updated}. Run python tools/build_help.py.`);
+if (HIRING.read && days(HIRING.read + ' UTC') > 120) warn.push(`Job numbers were read on ${HIRING.read}. Run python tools/build_hiring.py.`);
+
+if (process.argv.includes('--links')) {
+  const files = [...readdirSync(join(ROOT, 'js')).filter(f => f.endsWith('.js')).map(f => 'js/' + f), 'index.html', 'README.md'], where = new Map();
+  for (const f of files) for (const m of readFileSync(join(ROOT, f), 'utf8').matchAll(/https:\/\/[^\s'"`<>)\\$]+/g)) { const u = m[0].replace(/[.,;]+$/, '').split('#')[0]; if (!/fonts\.g|github\.io|\/issues\/new|w3\.org|qnum=$/.test(u)) where.set(u, f); }
+  // Links built from pieces in the data, as people see them on the pages.
+  const deep = o => { if (typeof o === 'string') { if (/^https:\/\/\S+$/.test(o)) where.set(o.split('#')[0], where.get(o) || 'data'); } else if (o && typeof o === 'object') Object.values(o).forEach(deep); };
+  [RULES, GUIDES.list, js('data-help'), js('data-towns'), LEARN.aipPicks, LEARN.moving, LEARN.left, LEARN.keep, LEARN.faq, LEARN.lowWage, CHECK.BOOK.map(b => b.src)].forEach(deep);
+  // Addresses cut off in the source, such as 'https://…/services/', are only beginnings of real ones.
+  const all = [...where.keys()], urls = all.filter(u => !all.some(v => v !== u && v.startsWith(u) && u.endsWith('/')) || GUIDES.list.some(g => g.links.some(l => l[1] === u)));
+  const code = u => new Promise(ok => execFile('curl', ['-sSL', '--compressed', '-o', devNull, '-m', '25', '-w', '%{http_code}', u], (e, out) => ok(Number(out) || 0)));
+  const queue = [...urls], res = [], hosts = {}; // at most 3 requests at once to one site
+  await Promise.all(Array.from({ length: 24 }, async () => { for (;;) { const i = queue.findIndex(u => (hosts[new URL(u).host] || 0) < 3); if (i < 0) { if (!queue.length) return; await new Promise(z => setTimeout(z, 60)); continue; } const [u] = queue.splice(i, 1), h = new URL(u).host; hosts[h] = (hosts[h] || 0) + 1; let c = await code(u); if (c === 0) c = await code(u); hosts[h]--; res.push([u, c]); } }));
+  const dead = res.filter(r => [404, 410].includes(r[1])), shut = res.filter(r => ![404, 410].includes(r[1]) && (r[1] < 200 || r[1] >= 400));
+  dead.forEach(([u, c]) => bad.push(`Dead link (${c}) in ${where.get(u)}: ${u}`)); if (shut.length) warn.push(`${shut.length} links did not answer a program, so open them by hand: ${shut.slice(0, 12).map(r => `${r[0]} (${r[1]})`).join(', ')}`);
+  console.log(`${res.length} links tried, ${dead.length} dead, ${shut.length} without an answer.`);
+}
+const say = (l, kind) => l.forEach(t => console.log(CI ? `::${kind}::${t}` : `${kind === 'error' ? 'PROBLEM' : 'Note'}: ${t}`)); say(warn, 'warning'); say(bad, 'error');
+console.log(`${bad.length} problems, ${warn.length} notes.`); process.exit(bad.length ? 1 : 0);

@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://extraordinaire1.github.io/canada-pr-guide/sitemap.xml

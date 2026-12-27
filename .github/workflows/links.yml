@@ -1,0 +1,17 @@
+# Opens every outside link once a night and warns about old rules, dates and statistics.
+name: Nightly links
+on:
+  schedule:
+    - cron: '23 7 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node tools/check_sources.mjs --links

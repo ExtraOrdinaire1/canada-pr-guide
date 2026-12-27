@@ -6,7 +6,7 @@ const NLG = 'https://www.gov.nl.ca/immigration/';
 const NBG = 'https://www.gnb.ca/en/topic/family-home-community/immigration/';
 
 const RULES = {
-  checked: '26 December 2026',
+  checked: '26 December 2026', read: '2026-12-26',
 
   // Express Entry high-wage occupations in force since 3 November 2026: 2x, 1.5x and 1.3x the median wage.
   high: [
@@ -69,13 +69,13 @@ const RULES = {
     MB: {
       name: 'Manitoba', prog: 'Manitoba Provincial Nominee Program (MPNP)', src: 'official',
       verdict: 'A large program for its size that rewards people who already work there. Ongoing Manitoba work is worth 500 of 1,000 points.',
-      facts: { '2026 allocation': '8,000 (reported)', 'Latest draws': '17 Dec: 424 invited. 3 Dec: 1,229', 'Latest cut-off': '816 of 1,000 (22 Oct)', 'Provincial fee': '$500' },
-      best: ['Manitoba graduates: one July 2026 draw invited 1,874 of them', 'People with close family in Manitoba who do not work in another province', 'Workers with a long-term offer from their current employer'],
-      watch: ['If you live and work in another province on a permit, you cannot apply to any Manitoba stream', 'Study in another province costs 100 points, and so does work in another province', 'Graduates of other provinces need a full year with the employer, not 6 months', 'Business stream draws are not being held'],
+      facts: { '2026 allocation': '8,000 (reported)', 'Latest draws': '17 Dec: 424 invited. 3 Dec: 1,229', 'Latest cut-offs': 'Manitoba graduates 816, all jobs 846 (of 1,000, 22 Oct)', 'Provincial fee': '$500' },
+      best: ['Manitoba graduates: one July 2026 draw invited 1,874 of them', 'Workers with a long-term offer from their Manitoba employer, in health, science, education, farming, manufacturing or trades', 'People Manitoba recruits itself, in Canada or abroad'],
+      watch: ['If you live and work in another province on a permit, you cannot apply to any Manitoba stream', 'Study in another province costs 100 points, and so does work in another province', 'Graduates of other provinces need a full year with the employer, not 6 months', 'From August to December 2026, people outside Manitoba were invited only if the province had recruited them itself'],
       steps: ['Get a full-time Manitoba job, or confirm that a close relative there can support you.', 'Work 6 months with the same employer, or 12 if you studied in another province.', 'Submit a free expression of interest and check your points.', 'After a Letter of Advice to Apply, pay $500 and apply.', 'With the nomination, apply to IRCC for permanent residence.'],
       own: 'You have two doors: Career Employment (offer in an in-demand job, CLB 7) or Skilled Worker in Manitoba after 6 months of work. A 2-year Manitoba program also earns 100 connection points.',
       other: 'Open, but slower. You must move there first. Then you need 12 months in a row with one Manitoba employer and a long-term offer, and you lose 100 points for having studied elsewhere.',
-      rules: { in: [8, 'Own graduate pathways, and draws aimed at graduates'], out: [5, '12 months with one employer and 100 points lost'], semi: [6, 'Work in Manitoba counts more than the job’s skill level'], nojob: [5, 'Possible with close family or past study in Manitoba, but not while you work in another province'] },
+      rules: { in: [8, 'Own graduate pathways, and draws aimed at graduates'], out: [5, '12 months with one employer and 100 points lost'], semi: [6, 'Work in Manitoba counts more than the job’s skill level'], nojob: [3, 'Open on paper to people with family or past study there. Rounds since August 2026 took only people the province recruited itself'] },
       links: [['Immigrate Manitoba', 'https://immigratemanitoba.com/'], ['Expression of interest', 'https://immigratemanitoba.com/mpnp/apply/eoi/'], ['Draw results', 'https://immigratemanitoba.com/draws/']],
     },
     NL: {
@@ -191,7 +191,7 @@ const RULES = {
     ['Federal Skilled Trades', 'open', 'Work', 'Qualified tradespeople', '2 years in a trade in 5 years, CLB 5 speaking and listening, CLB 4 reading and writing, and a job offer or certificate', 'Trades round 476 on 1 Oct 2026', CA + 'services/immigrate-canada/express-entry/who-can-apply/federal-skilled-trades.html'],
     ['Express Entry: French', 'open', 'Work', 'French speakers in the pool', 'NCLC 7 in all four abilities, plus one of the three programs above', 'Last cut-off 424 on 16 Dec 2026', CA + 'services/immigrate-canada/express-entry/rounds-invitations/category-based-selection.html'],
     ['Express Entry: occupation categories', 'open', 'Work', 'Health, STEM, trades, education, transport, physicians, senior managers, researchers, military recruits', '12 months in one listed occupation in the past 3 years', 'From 198 for physicians to 547 for STEM', CA + 'services/immigrate-canada/express-entry/rounds-invitations/category-based-selection.html'],
-    ['PNP through Express Entry', 'open', 'Province', 'People nominated while in the federal pool', 'Meet a province’s stream and a federal program. A nomination adds 600 points', 'About 7 months at IRCC', CA + 'services/immigrate-canada/provincial-nominees.html'],
+    ['PNP through Express Entry', 'open', 'Province', 'People nominated while in the federal pool', 'Meet a province’s stream and a federal program. A nomination is worth up to 600 points', 'About 7 months at IRCC', CA + 'services/immigrate-canada/provincial-nominees.html'],
     ['PNP outside Express Entry', 'open', 'Province', 'People who meet only the province’s rules', 'Nomination first, then a paper-free federal application. Open to many TEER 4–5 jobs', 'About 13 months at IRCC', CA + 'services/immigrate-canada/provincial-nominees.html'],
     ['Atlantic Immigration Program', 'open', 'Province', 'Workers and Atlantic graduates in NB, NS, PE and NL', 'Offer from a designated employer, 1,560 hours of work in 5 years, CLB 5 or CLB 4 for TEER 4, $3,815 for one person', '6,000 spaces in 2027. About 25 months', CA + 'services/immigrate-canada/atlantic-immigration.html'],
     ['Rural Community Immigration Program', 'soon', 'Province', 'Workers in 14 communities', 'Offer from a designated employer and a community recommendation, 1 year of work in 3, CLB 6, 5 or 4. Local graduates can skip the work rule', 'Opens 1 Jan 2027. 5,500 spaces', CA + 'services/immigrate-canada/rural-franco-pilots/rural-immigration-program.html'],
