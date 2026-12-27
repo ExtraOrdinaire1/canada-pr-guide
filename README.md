@@ -4,6 +4,7 @@ A guide to permanent residence in Canada. It has:
 
 - a short question-and-answer planner that gives one clear plan, with first steps, time and cost
 - a work permit page: enter the day your permit ends and see the best case with real dates, which programs still fit, and how to keep working
+- a page on moving: which provinces accept work you did somewhere else, with a source for every rule
 - a step-by-step guide with tick boxes for every PNP program and the main federal ones
 - all 11 provincial and territorial nominee programs, ranked and compared side by side
 - plain-word explanations: tap any dotted word to see what it means
@@ -48,5 +49,6 @@ Check the scoring after any change (needs Node.js 18 or later):
 
 - The official sites of Ontario, Manitoba, Prince Edward Island and Yukon blocked automated reading. Their rules come from immigration news and consultant pages and can contain mistakes.
 - The 0 to 10 scores for how open each province's rules are, and the method behind the TEER ranking, are this guide's own opinion. Both are explained on the site.
+- The “Does my work count?” rules live in `moving` and `aipPicks` in `js/data-learn.js`. A test checks that they agree with the matcher in `js/calc.js`, so change both together.
 - The permit page mixes published times with this guide's own estimates, such as how long it takes to find a job. Every step says which one it is. After a new year or a new round, update `pace` and `lmia` in `js/data-learn.js`.
 - Statistics and job codes come from IRCC and Statistics Canada open data. IRCC rounds to the nearest 5.

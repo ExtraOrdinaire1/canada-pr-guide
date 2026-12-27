@@ -182,3 +182,30 @@ test('Permit planner puts dates in order and compares them with the day the perm
   for (const [k, x] of Object.entries(H.pace)) ok(!x.max || x.max >= x.gap, k); // the longest gap is never shorter than the usual one
   for (const k of Object.keys(H.pace)) ok(R.prov[k] || G.get(k), k); for (const [k] of H.left) ok(R.prov[k], k);
 });
+test('Work done in another province: the page and the matcher agree', () => {
+  const NOCS = { hi: { 'sk-health': '32101' }, lo: {} }, off = { aip: 'NS', cec: 'ON', rcip: 'ON' }; let n = 0;
+  for (const r of H.moving) for (const j of ['hi', 'lo']) for (const permit of ['pgwp', 'work', 'open']) {
+    const [v, why] = r[j][permit], id = j === 'lo' && r.lid ? r.lid : r.id, noc = NOCS[j][r.id] || (j === 'hi' ? '72310' : '75110');
+    ok(['yes', 'part', 'no', 'bar'].includes(v) && why.length > 15 && /^https/.test(r.src), id); ok(G.get(id), id);
+    // Two years in Ontario after studying there, with an offer in hand but not one day worked in the new province.
+    const prov = off[r.id] || G.get(id).prov, there = prov === 'ON' && !off[r.id];
+    const p = { ...C.DEFAULT, age: 27, edu: 'two', studyProv: permit === 'pgwp' ? (there ? 'NS' : 'ON') : '', studyLen: permit === 'pgwp' ? '2' : '0', grad: '1', permit, live: there ? 'NS' : 'ON', noc, offer: prov, jobMonths: 0, canMonths: j === 'hi' ? 24 : 0, forYears: j === 'hi' ? 0 : 2, clb: 7, test: 'clb', r: 7, w: 7, l: 7, s: 7, fr: 7, area: 'other' };
+    const x = C.match(p).list.find(q => q.id === id); if (!x) continue; n++;
+    if (v === 'yes') ok(x.status !== 'no' && !x.local, `${id} ${j} ${permit}: page says counts, matcher says ${x.status} ${x.miss}`);
+    if (v === 'no') ok(x.status === 'no' || x.local, `${id} ${j} ${permit}: page says work there first, matcher says ${x.status} ${x.miss}`);
+    if (v === 'bar') eq(x.status, 'no', `${id} ${j} ${permit} ${x.miss}`);
+  }
+  ok(n > 90, String(n));
+});
+test('Atlantic program: outside work counts, and each province picks its own', () => {
+  const on = { ...C.DEFAULT, age: 27, edu: 'two', studyProv: 'ON', studyLen: '2', grad: '1', permit: 'pgwp', live: 'ON', offer: 'NB', canMonths: 24, jobMonths: 0, test: 'clb', r: 7, w: 7, l: 7, s: 7 };
+  const aip = o => find({ ...on, ...o }, 'aip');
+  eq(aip({ noc: '72310' }).status, 'yes'); eq(aip({ noc: '72310', canMonths: 6 }).status, 'near'); eq(aip({ noc: '72310', canMonths: 6 }).local, false); // short of a year, but any province can fill it
+  eq(aip({ noc: '72310', canMonths: 0, studyProv: 'NB' }).status, 'yes'); // Atlantic graduate skips the year
+  eq(aip({ noc: '13100', offer: 'NB' }).sel, 3); eq(aip({ noc: '13100', offer: 'NB', jobMonths: 12 }).sel, 2); eq(aip({ noc: '31301', offer: 'NB' }).sel, 2);
+  eq(aip({ noc: '13100', offer: 'PE' }).status, 'no'); eq(aip({ noc: '72310', offer: 'PE' }).status, 'yes'); eq(aip({ noc: '73300', offer: 'PE' }).status, 'no'); eq(aip({ noc: '94142', offer: 'NB' }).status, 'no');
+  eq(aip({ noc: '63200', offer: '' }).sel, 3); eq(aip({ noc: '72310', offer: '' }).sel, 1); // cooks are grouped with trades federally, but no Atlantic province picks them first
+  eq(find({ ...on, offer: 'PE', noc: '72310' }, 'pe-sw').local, true); // an offer alone is not enough in PEI
+  eq(find({ ...on, permit: 'work', studyProv: '', offer: '', noc: '72310' }, 'ab-opp').local, true); // must be working in Alberta
+  eq(find({ ...on, offer: 'NS', noc: '13100' }, 'ns-sw').status, 'yes'); eq(find({ ...on, offer: '', noc: '13100' }, 'ns-sw').sel, 3);
+});

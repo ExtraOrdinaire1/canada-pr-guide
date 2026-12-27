@@ -92,6 +92,8 @@ const LEARN = (() => {
   const levels = { 4: 'Basic. Short, simple talk about daily life.', 5: 'Fair. You manage most everyday situations.', 6: 'Fairly good. You can explain problems at work.', 7: 'Good. You follow most conversations and write clear emails.', 8: 'Strong. You are comfortable in most jobs.', 9: 'Very good. You are fluent with few mistakes.', 10: 'Excellent.' };
 
   const faq = [
+    ['I worked in Ontario for 2 years. Can I apply in another province?', 'Often, yes, if you get a job offer there. Your Ontario work counts in Nova Scotia, British Columbia, Alberta’s Rural Renewal and the Atlantic program, for TEER 0–3 jobs. New Brunswick, Manitoba and PEI want you to work there first. The “Does my work count?” page lists every province.', null],
+    ['I studied outside Atlantic Canada. Do I need a year of work in Atlantic Canada for the Atlantic program?', 'No. You need 1 year (1,560 hours) of paid work in the last 5 years, and it can be from any province. Only graduates of Atlantic schools can skip it. But each province chooses who to support, and New Brunswick looks first at how long you have worked there.', ['IRCC work experience rule', CA + 'services/immigrate-canada/atlantic-immigration/how-to-immigrate/work-experience.html']],
     ['Is a nomination the same as PR?', 'No. The province recommends you, and then the federal government (IRCC) checks your health, police record and papers. IRCC makes the final decision.', null],
     ['Do I need a job offer?', 'For most provincial programs, yes. The main exceptions are Manitoba’s stream for people with family there, and Express Entry. Saskatchewan has two programs without an offer, but no draws are scheduled for them.', null],
     ['Can I apply to more than one province?', 'You can often register interest in more than one, but you must honestly plan to live in the province you choose. Some provinces refuse people who already have an application or nomination elsewhere, so read the rules before you send a second full application.', null],
@@ -133,7 +135,7 @@ Thank you for your time,
     'ab-health': { gap: 36, max: 71, n: 9, first: '01-27', decide: 26 }, 'ab-ee': { gap: 35, max: 97, n: 9, first: '02-17', decide: 51 }, 'ab-tech': { gap: 23, max: 33, n: 11, first: '01-29', decide: 47 }, 'ab-police': { gap: 49, max: 78, n: 6, first: '02-06', decide: 51 },
     'bc-sw': { gap: 28, max: 37, n: 9, decide: 91 }, 'bc-health': { gap: 0, decide: 91 },
     'nb-exp': NBS, 'nb-grad': NBS, 'nb-prio': NBS, 'nb-ee': { gap: 56, max: 92, n: 7, first: '02-02' }, 'nb-fr': { gap: 52, max: 87, n: 7, first: '02-02' },
-    NL: { gap: 8, max: 30, n: 30, first: '03-06', left: 122 }, NS: { gap: 30, max: 31 }, NT: { gap: 62, max: 92, n: 5, first: '01-20' }, PE: { gap: 28, max: 35, n: 14, first: '01-15' },
+    NL: { gap: 8, max: 30, n: 30, first: '03-06', left: 122 }, NS: { gap: 30, max: 31, n: 11 }, NT: { gap: 62, max: 92, n: 5, first: '01-20' }, PE: { gap: 28, max: 35, n: 14, first: '01-15' },
     MB: { gap: 14, max: 28, n: 25 }, ON: { gap: 30, max: 158, n: 1, guess: 1 }, YT: { gap: 0, windows: ['01-19', '07-06'], n: 2, guess: 1 }, SK: { gap: 0, before: [28, 42], decide: 14, slow: 112 },
     aip: { gap: 33, max: 50, n: 6 }, rcip: { gap: 0, guess: 1 }, fcip: { gap: 0, guess: 1 }, 'qc-1': { gap: 35, max: 60, guess: 1, decide: 240 }, 'qc-2': { gap: 35, max: 60, guess: 1, decide: 240 }, 'qc-3': { gap: 35, max: 60, guess: 1, decide: 240 },
     cec: { gap: 14, max: 55, n: 19 }, french: { gap: 21, max: 58, n: 14 },
@@ -144,7 +146,7 @@ Thank you for your time,
   // What each province says about time left on your permit: [province, rule, source, official page read].
   const L = 'https://www.gov.nl.ca/immigration/', AL = 'https://www.alberta.ca/';
   const left = [
-    ['NL', 'Your permit must have at least 4 months left when you apply.', L + 'immigrating-to-newfoundland-and-labrador/provincial-nominee-program/applicants/skilled-worker/', 1],
+    ['NL', 'Your permit must have at least 4 months left when you apply. The same rule applies to its Atlantic program.', L + 'immigrating-to-newfoundland-and-labrador/provincial-nominee-program/applicants/skilled-worker/', 1],
     ['AB', 'For Alberta Opportunity you need a valid permit when you apply and when you are assessed. Maintained status does not count.', AL + 'aaip-alberta-opportunity-stream-eligibility', 1],
     ['SK', 'Food, hotel, retail and trucking workers can be put forward only with 6 months or less left on their permit. Other jobs have no such rule.', 'https://www.saskatchewan.ca/residents/moving-to-saskatchewan/live-in-saskatchewan/by-immigrating/saskatchewan-immigrant-nominee-program/browse-sinp-programs/applicants-with-saskatchewan-experience/applicants-with-existing-work-permit', 1],
     ['NS', 'In July 2026 it widened selection for people whose permits end in 2026 or earlier, if they had applied by 30 June 2026. Permit end dates can also affect the order files are processed.', 'https://liveinnovascotia.com/resources/update-nova-scotia-nominee-program-and-atlantic-immigration-program-2026-selection', 1],
@@ -154,6 +156,64 @@ Thank you for your time,
     ['NT', 'You need a valid work permit to enter the draw.', 'https://www.immigratenwt.ca/skilled-worker', 1],
     ['MB', 'Workers who already hold a Manitoba support letter from 2024 or 2025 can apply for an open permit of up to 2 years, until 31 December 2027.', CA + 'services/work-canada/special-instructions/support-letter.html', 1],
     ['QC', 'Since 13 May 2026 it puts workers whose permits have ended or will end soon first in line.', 'https://www.quebec.ca/en/immigration/permanent/skilled-workers/skilled-worker-selection-program/applying', 1],
+  ];
+  // Does work done in another province count? hi = TEER 0-3, lo = TEER 4-5. Each answer is [yes | part | no | bar, why], where bar means the stream is closed to that person, or split by permit.
+  // For someone who studied and worked elsewhere. Read from the pages linked on 26 December 2026; official = the government's own page.
+  const SKP = 'https://www.saskatchewan.ca/residents/moving-to-saskatchewan/live-in-saskatchewan/by-immigrating/saskatchewan-immigrant-nominee-program/browse-sinp-programs/applicants-international-skilled-workers/', NBP = 'https://www.gnb.ca/en/topic/family-home-community/immigration/', IM = CA + 'services/immigrate-canada/', NLP = L + 'immigrating-to-newfoundland-and-labrador/provincial-nominee-program/applicants/', WM = 'https://wildmountainimmigration.com/pnp/';
+  const all = x => ({ pgwp: x, work: x, open: x });
+  const moving = [
+    { id: 'aip', name: 'Atlantic Immigration Program', where: 'NB, NS, PEI and NL', src: IM + 'atlantic-immigration/how-to-immigrate/work-experience.html', official: 1,
+      hi: all(['yes', '1 year (1,560 hours) of paid work in the last 5 years, in any province. You need an offer from a designated Atlantic employer, and the province must choose you.']), lo: all(['part', 'TEER 4 work counts for a TEER 4 offer. TEER 5 jobs are not accepted.']) },
+    { id: 'cec', name: 'Express Entry: Canadian Experience Class', where: 'Any province except Quebec', src: IM + 'express-entry/who-can-apply/canadian-experience-class.html', official: 1,
+      hi: all(['yes', '1 year of skilled work in any province in the last 3 years. No move and no job offer needed, but your score must reach the cut-off. The last one was 550.']), lo: all(['bar', 'Only TEER 0–3 work counts.']) },
+    { id: 'rcip', name: 'Rural Community Immigration Program', where: '14 communities, 5 of them in Ontario', src: IM + 'rural-franco-pilots/rural-immigration-program/eligibility/work-experience.html', official: 1,
+      hi: all(['yes', '1 year of related work in the last 3 years, in any province. You need an offer from a designated employer in the community.']), lo: all(['yes', '1 year of related work in the last 3 years, in any province. For a TEER 5 offer it must be the same job code.']) },
+    { id: 'ns-sw', name: 'Skilled Worker', where: 'Nova Scotia', src: 'https://liveinnovascotia.com/skilled-worker', official: 1,
+      hi: all(['yes', '1 year of work related to the job. The rule does not limit it to Nova Scotia. You need a permanent offer there. Health care and skilled trades are chosen first.']), lo: all(['no', 'You need 6 months with the Nova Scotia employer first. Listed construction helper jobs are an exception.']) },
+    { id: 'ab-rural', name: 'Rural Renewal Stream', where: 'Alberta', src: AL + 'aaip-rural-renewal-stream-eligibility', official: 1,
+      hi: all(['yes', '12 months of work in the last 18, in Alberta, another province or abroad. You need an offer and an endorsement from a designated community.']), lo: all(['no', 'TEER 4–5 workers must already live in Alberta on a valid work permit.']) },
+    { id: 'ab-ee', name: 'Express Entry: priority sectors', where: 'Alberta', src: AL + 'aaip-alberta-express-entry-stream-eligibility', official: 1,
+      hi: all(['yes', 'Construction, farming and aviation jobs only. Your work counts through your Express Entry profile. An Alberta job is needed only if the draw asks for one.']), lo: all(['bar', 'Express Entry takes TEER 0–3 work only.']) },
+    { id: 'ab-opp', name: 'Alberta Opportunity Stream', where: 'Alberta', src: AL + 'aaip-alberta-opportunity-stream-eligibility', official: 1,
+      hi: { pgwp: ['bar', 'Not open to a post-graduation permit from a school outside Alberta.'], work: ['part', '24 months in the same job in the last 30 counts, but you must be living and working in Alberta when you apply.'], open: ['bar', 'Most open permits, such as spousal permits, are not accepted.'] },
+      lo: { pgwp: ['bar', 'Not open to a post-graduation permit from a school outside Alberta.'], work: ['part', '24 months in the same job in the last 30 counts, but you must be living and working in Alberta when you apply.'], open: ['bar', 'Most open permits, such as spousal permits, are not accepted.'] } },
+    { id: 'bc-sw', name: 'Skilled Worker', where: 'British Columbia', src: 'https://www.welcomebc.ca/immigrate-to-b-c/bc-pnp-si-program-guide-pdf', official: 1,
+      hi: all(['yes', '2 years of skilled work in the last 10, in Canada or abroad. You need an open-ended BC offer, and a high score or wage to be invited.']), lo: all(['bar', 'BC’s entry-level stream is closed.']) },
+    { id: 'sk-offer', name: 'Employment Offer', where: 'Saskatchewan', src: SKP + 'international-skilled-worker-with-employment-offer', official: 1,
+      hi: { pgwp: ['part', '1 year in the job in the last 10 is needed, and 6 months of it must be with the Saskatchewan employer because you hold an open permit.'], work: ['yes', '1 year in the job in the last 10, in any province. You need a permanent offer and 60 points.'], open: ['part', '1 year in the job in the last 10 is needed, and 6 months of it must be with the Saskatchewan employer because you hold an open permit.'] },
+      lo: all(['bar', 'This stream is for TEER 0–3. Farm jobs have their own pathway, where 1 year of work in the last 3 counts.']) },
+    { id: 'sk-health', name: 'Health Talent Pathway', where: 'Saskatchewan', src: SKP + 'health-talent-pathway', official: 1,
+      hi: all(['yes', 'Listed health jobs only. 1 year in the job in the last 5, in any province, with related education and a permanent offer.']), lo: all(['part', 'Home support workers (NOC 44101) only. 1 year in the job in the last 5, in any province, with related education.']) },
+    { id: 'nl-ee', name: 'Express Entry Skilled Worker', where: 'Newfoundland and Labrador', src: L + '4-express-entry-skilled-worker-category-eligibility-criteria/', official: 1,
+      hi: all(['yes', 'Open to post-graduation permit holders. No work in the province is needed first. You need an offer there, an Express Entry profile and 67 points.']), lo: all(['bar', 'TEER 0–3 offers only.']) },
+    { id: 'nl-grad', name: 'International Graduate', where: 'Newfoundland and Labrador', src: NLP + 'international-graduate/', official: 1,
+      hi: { pgwp: ['no', 'If you studied elsewhere, you must first work in the province for 1 year, in a job directly related to your studies.'], work: ['bar', 'Only for post-graduation permit holders.'], open: ['bar', 'Only for post-graduation permit holders.'] },
+      lo: { pgwp: ['no', 'If you studied elsewhere, you must first work in the province for 1 year. Only TEER 4 jobs in demand are accepted.'], work: ['bar', 'Only for post-graduation permit holders.'], open: ['bar', 'Only for post-graduation permit holders.'] } },
+    { id: 'nl-sw', name: 'Skilled Worker', where: 'Newfoundland and Labrador', src: L + '4-skilled-worker-category-eligibility-criteria/', official: 1,
+      hi: { pgwp: ['bar', 'Not open to post-graduation permit holders.'], work: ['yes', 'No minimum work time is stated. You need an offer there, and the training and experience the job asks for.'], open: ['yes', 'No minimum work time is stated. You need an offer there, and the training and experience the job asks for.'] },
+      lo: { pgwp: ['bar', 'Not open to post-graduation permit holders.'], work: ['yes', 'No minimum work time is stated. You need an offer there and CLB 4. Any TEER level is accepted.'], open: ['yes', 'No minimum work time is stated. You need an offer there and CLB 4. Any TEER level is accepted.'] } },
+    { id: 'nt-sw', lid: 'nt-el', name: 'Employer Driven Stream', where: 'Northwest Territories', src: 'https://www.immigratenwt.ca/skilled-worker', official: 1,
+      hi: all(['yes', '1 year in the same or a similar job in the last 10. You need a territory employer and a valid work permit.']), lo: all(['no', 'You need 12 months in the same job with the territory employer first.']) },
+    { id: 'yt-sw', lid: 'yt-ci', name: 'Yukon Nominee Program', where: 'Yukon', src: WM + 'yukon', official: 0,
+      hi: all(['yes', 'About 1 year of related work. People with a year in Yukon are ahead of you in line, and the employer applies for you.']), lo: all(['no', 'Plan for 6 months in the job in Yukon. Sources disagree on whether work elsewhere counts.']) },
+    { id: 'on-03', lid: 'on-45', name: 'Workforce Priority', where: 'Ontario', src: 'https://avalvisa.com/en/blog/oinp-workforce-priority/', official: 0,
+      hi: all(['part', '2 years in the same job in the last 5 can replace 6 months with the Ontario employer. Everyone invited so far had 12 months with their employer.']), lo: all(['no', 'You need 9 months with the Ontario employer first.']) },
+    { id: 'nb-exp', name: 'Skilled Worker and Express Entry', where: 'New Brunswick', src: NBP + 'provincial-nominee-program/skilled-worker-stream.html', official: 1,
+      hi: all(['no', 'You must live in New Brunswick and work 6 months for the employer who supports you. Its Express Entry stream needs 12 months.']), lo: all(['no', 'You must live in New Brunswick and work 6 months for the employer who supports you.']) },
+    { id: 'mb-sw', name: 'Skilled Worker in Manitoba', where: 'Manitoba', src: WM + 'manitoba/skilled-worker-in-manitoba', official: 0,
+      hi: { pgwp: ['no', 'You need 12 months in a row with the Manitoba employer, because you graduated in another province.'], work: ['no', 'You need 6 months in a row with the Manitoba employer, or 12 if you graduated in another province.'], open: ['no', 'You need 6 months in a row with the Manitoba employer, or 12 if you graduated in another province.'] },
+      lo: { pgwp: ['no', 'You need 12 months in a row with the Manitoba employer, because you graduated in another province.'], work: ['no', 'You need 6 months in a row with the Manitoba employer, or 12 if you graduated in another province.'], open: ['no', 'You need 6 months in a row with the Manitoba employer, or 12 if you graduated in another province.'] } },
+    { id: 'pe-sw', lid: 'pe-cw', name: 'Labour Impact', where: 'Prince Edward Island', src: WM + 'prince-edward-island/labour-impact', official: 0,
+      hi: all(['no', 'You must already be working for a PEI employer. Island graduates and priority jobs are chosen first.']), lo: all(['no', 'You need 6 months with the PEI employer first.']) },
+    { id: 'qc-1', lid: 'qc-2', name: 'Skilled Worker Selection (PSTQ)', where: 'Quebec', src: 'https://www.quebec.ca/en/immigration/permanent/skilled-workers/skilled-worker-selection-program/requirements', official: 1,
+      hi: all(['part', 'TEER 0–2: 1 year in the last 5, in Quebec or outside. TEER 3: 2 years, and one must be in Quebec. You need strong French.']), lo: all(['no', 'You need 2 years in the last 5, and at least one must be in Quebec. You need French.']) },
+  ];
+  // Who each Atlantic province picks for the Atlantic program: [province, text, source, official page read].
+  const aipPicks = [
+    ['NB', 'Looks first at how long you have worked in New Brunswick, and at health care, education and construction jobs. So with no New Brunswick work and another kind of job, your chance is low. It is not approving new employers for the rest of 2026.', NBP + 'important-notices.html', 1],
+    ['NS', 'Picked mainly health care, skilled trades and other priority jobs in 2026. It selected 8,286 people from January to November, across its nominee and Atlantic programs.', 'https://liveinnovascotia.com/eoi-selection', 1],
+    ['PE', 'Accepts health care, construction and manufacturing jobs only.', 'https://www.cicnews.com/2025/02/prince-edward-island-limits-atlantic-immigration-program-to-workers-in-three-sectors-0252007.html', 0],
+    ['NL', 'Your permit needs at least 4 months left. For its own nominee program it puts health care and rural jobs first.', L + 'immigrating-to-newfoundland-and-labrador/atlantic-immigration-program/workers/', 1],
   ];
   // Ways to keep working while PR is under way: [title, what it is, who for, link].
   const W = CA + 'services/work-canada/';
@@ -171,6 +231,6 @@ Thank you for your time,
   // From IRCC's briefing to Parliament, 23 March 2026. These groups overlap, so they are not parts of one total.
   const people = { date: '31 January 2026', rows: [['Temporary workers in Canada', 1481590], ['People on a post-graduation permit', 488026], ['Spouses and dependants on open permits', 196803], ['People working while they wait for PR', 167000]], src: CA + 'corporate/transparency/committees/cimm-mar-23-2026/temporary-foreign-workers.html' };
 
-  return { pace, lmia, left, keep, people, terms, times, ircc, irccId, decide, fee, cost, employer, jobLinks, levels, faq, message };
+  return { moving, aipPicks, pace, lmia, left, keep, people, terms, times, ircc, irccId, decide, fee, cost, employer, jobLinks, levels, faq, message };
 })();
 if (typeof module !== 'undefined') module.exports = LEARN;
