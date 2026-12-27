@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Canada PR by province</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="claude:search" content="Plain-language guide to permanent residence in Canada. People enter their own permit date, job or TEER code, work history, school and language. Nothing is filled in for them. Every answer is checked against the written rules of 55 programs, with the last day to start work, the days left, and what is not published. Includes the status of 31 Alberta rural communities, step-by-step guides for every provincial nominee program, a job search that ranks provinces, a student planner, CRS and provincial calculators, common questions and a word list.">
+<meta name="claude:search" content="Plain-language guide to permanent residence in Canada. People enter their own permit date, job or TEER code, work history, school and language. Nothing is filled in for them. Every answer is checked against the written rules of 55 programs, with the last day to start work, the days left, and what is not published. Includes the status of 31 Alberta rural communities, step-by-step guides for every provincial nominee program, a page that shows where a job is easier to get (open jobs for every 100 people by NOC code or TEER level, from Statistics Canada), a job search that ranks provinces by PR rules, a student planner, CRS and provincial calculators, common questions and a word list.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@700;800;900&family=Source+Sans+3:wght@400;600;700&display=swap">
@@ -19,7 +19,8 @@
       <li><a href="#start">Start here</a></li>
       <li><a href="#permit">My permit</a></li>
       <li><a href="#home">Rankings</a></li>
-      <li><a href="#teer">Search by job</a></li>
+      <li><a href="#jobs">Job chances</a></li>
+      <li><a href="#teer">PR by job</a></li>
       <li><a href="#pnp">Guides</a></li>
       <li><a href="#students">Students</a></li>
       <li><a href="#calculator">Calculator</a></li>
@@ -37,6 +38,7 @@
 </footer>
 <div id="tip" role="status" hidden></div>
 <div id="pop" role="dialog" aria-label="What this word means" hidden></div>
+<script src="js/data-hiring.js" id="hiring-data" async></script>
 <script src="js/data-ircc.js"></script>
 <script src="js/data-rules.js"></script>
 <script src="js/data-noc.js"></script>
@@ -46,6 +48,7 @@
 <script src="js/calc.js"></script>
 <script src="js/ask.js"></script>
 <script src="js/check.js"></script>
+<script src="js/hiring.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

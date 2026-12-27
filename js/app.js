@@ -7,7 +7,7 @@
   const KEY = 'canada-pr-guide';
   const main = $('#main');
   // me holds the person's own answers. It starts empty and nothing is ever filled in for them.
-  const fresh = () => ({ v: 2, me: ASK.blank(), step: 0, preset: 'all', weights: { ...C.PRESETS.all[1] }, asIf: false, sj: { q: '', teer: '', noc: '', permit: '', studyProv: '' }, kind: 'All', q: '', g: { prov: '', teer: '', offer: '', q: '' }, done: {}, plan: '', ee: {}, fam: { a: 1, k: 0, eca: false }, lp: '', cp: ['', '', ''], mv: { p: '', j: '' } });
+  const fresh = () => ({ v: 2, me: ASK.blank(), step: 0, preset: 'all', weights: { ...C.PRESETS.all[1] }, asIf: false, sj: { q: '', teer: '', noc: '', permit: '', studyProv: '', fr: '', by: 'easy' }, kind: 'All', q: '', g: { prov: '', teer: '', offer: '', q: '' }, done: {}, plan: '', ee: {}, fam: { a: 1, k: 0, eca: false }, lp: '', cp: ['', '', ''], mv: { p: '', j: '' } });
   let S = fresh();
 
   const STATUS = { open: 'Open', limited: 'Limited', soon: 'Opens soon', full: '2026 spaces used', paused: 'Paused', closed: 'Closed', info: 'Not a program' };
@@ -37,7 +37,7 @@
       return `<a class="tile t${t}" style="grid-area:${r}/${c}" href="#province-${k.toLowerCase()}" aria-label="${P[k].name}, ${n ? 'ranked ' + n : (none || 'No nominee program').toLowerCase()}"><b>${n || '–'}</b><span>${k}</span></a>`;
     }).join('') + '<li-list></li-list>';
   }
-  const mapHtml = (list, none) => tileMap(list, none).replace('<li-list></li-list>', `<ul class="key"><li><i class="t1"></i>Ranked 1 to 4</li><li><i class="t2"></i>5 to 8</li><li><i class="t3"></i>9 to 11</li><li><i class="t0"></i>${none || 'No nominee program'}</li></ul>`);
+  const mapHtml = (list, none) => tileMap(list, none).replace('<li-list></li-list>', `<ul class="key"><li><i class="t1"></i>Ranked 1 to 4</li><li><i class="t2"></i>5 to 8</li><li><i class="t3"></i>9 to ${Math.max(11, list.length)}</li><li><i class="t0"></i>${none || 'No nominee program'}</li></ul>`);
 
   const rankRows = list => list.map((r, i) => {
     const p = P[r.k], s = C.stats[r.k];
@@ -51,18 +51,20 @@
     <div class="hero"><div class="wrap hero-in">
       <div><h1 tabindex="-1">Find your best province for permanent residence</h1>
         <p class="lead" style="margin-top:16px">Answer questions about your permit, job, school and language. We check your answers against the written rules of ${CHECK.BOOK.length} programs, and show what fits, what is missing and how much time you have.</p>
-        <div class="btns"><a class="btn" href="#start">Check my options</a><a class="btn ghost" href="#teer">Search by job</a></div></div>
+        <div class="btns"><a class="btn" href="#start">Check my options</a><a class="btn ghost" href="#jobs">See job chances</a></div></div>
       <nav class="map" id="map" aria-label="Provinces by rank">${mapHtml(order())}</nav>
     </div></div>
     <section><div class="wrap"><h2>What do you want to do?</h2><ul class="start">
       <li><a href="#start"><h3>I don’t know where to begin</h3><p>Answer eight short groups of questions and see every program that fits you.</p></a></li>
       <li><a href="#permit"><h3>My work permit is ending</h3><p>Enter the date, your job and where you have worked. See which programs still fit in time.</p></a></li>
       <li><a href="#learn"><h3>I want to understand how PR works</h3><p>The whole process in plain words, with times, costs and common questions.</p></a></li>
-      <li><a href="#teer"><h3>I know my job</h3><p>Type it in and see what every province asks for that job.</p></a></li>
+      <li><a href="#jobs"><h3>I need a job offer</h3><p>Enter your job and see which provinces have the most open jobs for it.</p></a></li>
+      <li><a href="#teer"><h3>I want PR through my job</h3><p>Enter your job and see what every province asks for it.</p></a></li>
       <li><a href="#students"><h3>I study or studied in Canada</h3><p>See if it is easier to stay in your province or move.</p></a></li>
       <li><a href="#pnp"><h3>I picked a program and want the steps</h3><p>Open its guide and tick off each step as you go.</p></a></li>
       <li><a href="#calculator"><h3>I want my exact score</h3><p>Express Entry and six provinces, from one form.</p></a></li>
       <li><a href="#moving"><h3>I want to move to another province</h3><p>See where the work you have already done counts, and where you must start again.</p></a></li>
+      <li><a href="#compare"><h3>I am choosing between provinces</h3><p>Put up to three side by side.</p></a></li>
     </ul></div></section>
     <section id="ranking"><div class="wrap">
       <h2>Provinces ranked</h2>
@@ -450,7 +452,7 @@
     return `<div class="hero" style="padding:36px 0"><div class="wrap hero-in pm"><div><p style="margin-bottom:6px">${!r.best ? 'Your result' : wait ? 'Best case so far' : 'Best case with your answers'}</p><h2 style="font-size:clamp(28px,4vw,42px)">${title}</h2><p class="lead">${lead}</p>${b && picked(b) ? `<p>${picked(b)}</p>` : ''}
       <div class="btns">${b && G.get(b.id) ? `<a class="btn" href="#guide-${b.id}">Open the guide</a>` : ''}<button type="button" class="btn ghost" data-copy="r-copy">Copy my results</button></div></div>${end === null ? '' : `<div class="days"><b>${Math.max(0, end - r.d.now)}</b><span>days left</span><small>until ${D(end)}</small></div>`}</div><pre id="r-copy" hidden>${esc(text)}</pre></div>
       ${open ? `<section style="padding-bottom:0;border:0"><div class="wrap"><p class="note"><strong>${wait === 1 ? '1 program still needs' : `${wait} programs still need`} an answer from you.</strong> ${Object.keys(r.asks).slice(0, 6).map(a => `<button type="button" class="link" data-goto="${a}">${qText(a)}</button>`).join(' ')}</p></div></section>` : ''}
-      <section><div class="wrap two"><div><h2>Do this first</h2><ol class="steps">${steps.map(s => `<li>${s}</li>`).join('')}</ol></div><div><h2>How we checked</h2><ul><li>Every program’s written rules against your answers, one by one.</li><li>We used only your answers and published numbers. Where nobody publishes a time, we say so.</li><li>Meeting the rules lets you apply. It does not mean you are picked.</li><li>Rules were read on ${RULES.checked}. Confirm them before you quit a job, move or pay.</li></ul></div></div></section>
+      <section><div class="wrap two"><div><h2>Do this first</h2><ol class="steps">${steps.map(s => `<li>${s}</li>`).join('')}</ol><p><a href="#jobs">See which provinces have the most open jobs for your work</a></p></div><div><h2>How we checked</h2><ul><li>Every program’s written rules against your answers, one by one.</li><li>We used only your answers and published numbers. Where nobody publishes a time, we say so.</li><li>Meeting the rules lets you apply. It does not mean you are picked.</li><li>Rules were read on ${RULES.checked}. Confirm them before you quit a job, move or pay.</li></ul></div></div></section>
       ${b ? `<section><div class="wrap"><h2>${r.best ? 'Your best case, rule by rule' : 'The closest option, rule by rule'}</h2><p>${full(b)}.</p>${checkTable(b)}${timeBox(b)}${srcLine(b)}</div></section>` : ''}
       ${timeline2(r) ? `<section><div class="wrap">${timeline2(r)}</div></section>` : ''}
       <section><div class="wrap"><h2>All ${r.list.length} programs, checked</h2><p>Open one to see each rule and your result.</p>${groups.map(([t, vs]) => of(vs).length ? `<h3 class="grp">${t} <span>${of(vs).length}</span></h3>${of(vs).map(x => row(x)).join('')}` : '').join('')}${shutG.map(([t, vs]) => of(vs).length ? `<details class="grpd"><summary>${t}: ${of(vs).length}</summary>${of(vs).map(x => row(x)).join('')}</details>` : '').join('')}</div></section>
@@ -577,7 +579,7 @@
     const key = [[now, 'Today', `${span(end - now)} left on your permit.`],
       ...(['nl-sw', 'nl-ee', 'nl-grad'].some(open) ? [[CK.addM(end, -4), 'Last day to apply to Newfoundland and Labrador', 'Your permit must still have 4 months left.']] : []),
       ...(r.d.noc && (C.is.food(r.d.noc) || C.is.retail(r.d.noc) || C.is.truck(r.d.noc)) && ['sk-work', 'sk-offer'].some(open) ? [[CK.addM(end, -6), 'First day Saskatchewan can take you, for food, hotel, retail or trucking employers', 'They can apply only when you have 6 months or less left, and only in a set window. The windows after January 2027 are planned for May and September.']] : []),
-      ...(tied || !r.good.length ? [[end - L.ads[0] - Math.round(L.high * 7 / 5), 'Start an LMIA for a high-wage job by now', `2 weeks of advertising plus ${L.high} business days, the November 2026 average.`], [end - L.ads[0] - Math.round(L.low * 7 / 5), 'Start an LMIA for a low-wage job by now', `2 weeks of advertising plus ${L.low} business days, the November 2026 average.`]] : []),
+      ...(tied || !r.good.length ? [[end - L.ads[0] - Math.round(L.high * 7 / 5), 'Start an LMIA for a high-wage job by now', `2 weeks of advertising plus ${L.high} business days, the November 2026 average.`], [end - L.ads[0] - Math.round(L.low * 7 / 5), 'Start an LMIA for a low-wage job by now', `2 weeks of advertising plus ${L.low} business days, the November 2026 average. Low-wage applications are not processed in cities with ${LEARN.lowWage.limit}% unemployment or more, with some exceptions. <a href="${LEARN.lowWage.src}">See the list</a>`]] : []),
       [end - 30, 'IRCC’s advice: apply for your next permit by now', 'At least 30 days before the end.'], [end - 14, 'Two-week rule starts', 'If your employer’s LMIA is still waiting, you can now apply to extend without it.'],
       [end, 'Your permit ends', `IRCC must get your application before midnight UTC. ${local ? `In ${P[prov].name} that is ${local}. ` : ''}Do it days earlier.`], [end + 90, 'Last day to restore your status', 'You cannot work during this time.']].sort((a, b) => a[0] - b[0]);
     return `<section><div class="wrap"><h2>Your key dates</h2><ul class="when kd">${key.map(([n, t, x]) => `<li class="${n < now ? 'past' : ''}"><b>${D(n)}</b><span><strong>${t}</strong>${n < now ? ' <span class="tag">Passed</span>' : ''}<br>${x}</span></li>`).join('')}</ul><p>Check your passport too. IRCC cannot extend your permit past the day your passport ends.</p></div></section>`;
@@ -616,7 +618,7 @@
     <section id="learn-cost"><div class="wrap two"><div><h2>What it costs</h2><p>Choose a province, then your family size. Prices for tests, credential reports and medical exams are set by private companies, so they are ranges.</p><div class="f" style="max-width:340px"><label for="l-prov">Province</label><select id="l-prov"><option value="">Choose</option>${byName(C.ranked).map(k => `<option value="${k}"${k === S.lp ? ' selected' : ''}>${P[k].name}</option>`).join('')}</select></div><ul style="margin-top:20px"><li>You do not pay everything at once. The federal fees come after the nomination.</li><li>IRCC can refund the $600 right of PR part if it refuses you.</li><li>You never pay an employer for a job.</li></ul></div><div id="l-cost"></div></div></section>
     <section id="learn-levels"><div class="wrap"><h2>Language levels</h2><p>Programs use your lowest score of the four skills. Scores below are the minimum for each level, in this order: reading, writing, listening, speaking.</p><table class="stack"><thead><tr><th>Level</th><th>What it means</th><th>IELTS General</th><th>CELPIP</th><th>PTE Core</th></tr></thead><tbody>${[4, 5, 6, 7, 8, 9, 10].map(l => `<tr><th scope="row">CLB ${l}</th><td>${LEARN.levels[l]}</td><td data-l="IELTS" class="num">${T.ielts[l].map(n1).join(', ')}</td><td data-l="CELPIP" class="num">${l} in each</td><td data-l="PTE Core" class="num">${T.pte[l].join(', ')}</td></tr>`).join('')}</tbody></table>
       <h2 style="margin-top:36px">Job levels (TEER)</h2><p>Look at the second digit of your NOC code. That is your TEER.</p><table class="stack"><thead><tr><th>TEER</th><th>Usually needs</th><th>Examples</th></tr></thead><tbody>${[['Restaurant manager, IT manager'], ['Accountant, engineer, registered nurse, software developer'], ['Electrician, bookkeeper, licensed practical nurse, food service supervisor'], ['Cook, truck driver, nurse aide, dental assistant'], ['Retail salesperson, receptionist, security guard, home support worker'], ['Cashier, cleaner, kitchen helper, farm labourer']].map((x, i) => `<tr><th scope="row">TEER ${i}: ${TEER[i][0]}</th><td data-l="Needs">${TEER[i][1]}</td><td data-l="Examples">${x[0]}</td></tr>`).join('')}</tbody></table><p style="margin-top:14px"><a href="#teer">Find the code for your job</a></p></div></section>
-    <section id="learn-jobs"><div class="wrap two"><div><h2>Finding a job that leads to PR</h2><ol class="steps"><li>Pick 2 or 3 provinces that fit your job. The <a href="#teer">TEER search</a> ranks them.</li><li>Search the official job sites. Each province guide links to them.</li><li>Look for full-time, permanent jobs. Part-time, seasonal and contract jobs usually do not count.</li><li>Ask about PR support after a good first interview, not in your first message to a recruiter.</li><li>Check that the employer meets the province’s rules for age and size.</li><li>Get the offer in writing: title, duties, wage, hours and location.</li></ol><h3>Signs of a scam</h3><ul><li>They ask you to pay for the job or the offer letter.</li><li>They promise a nomination or PR. Nobody can promise that.</li><li>They write from a free email address and never meet you.</li></ul></div><div><h2>A message to send after your interview</h2><pre class="msg" id="msg">${esc(LEARN.message(''))}</pre><button type="button" class="btn ghost" data-copy="msg">Copy message</button></div></div></section>
+    <section id="learn-jobs"><div class="wrap two"><div><h2>Finding a job that leads to PR</h2><ol class="steps"><li>Pick 2 or 3 provinces. See where your job is <a href="#jobs">easier to get</a>, then check the <a href="#teer">PR rules for it</a>.</li><li>Search the official job sites. Each province guide links to them.</li><li>Look for full-time, permanent jobs. Part-time, seasonal and contract jobs usually do not count.</li><li>Ask about PR support after a good first interview, not in your first message to a recruiter.</li><li>Check that the employer meets the province’s rules for age and size.</li><li>Get the offer in writing: title, duties, wage, hours and location.</li></ol><h3>Signs of a scam</h3><ul><li>They ask you to pay for the job or the offer letter.</li><li>They promise a nomination or PR. Nobody can promise that.</li><li>They write from a free email address and never meet you.</li></ul></div><div><h2>A message to send after your interview</h2><pre class="msg" id="msg">${esc(LEARN.message(''))}</pre><button type="button" class="btn ghost" data-copy="msg">Copy message</button></div></div></section>
     <section id="learn-questions"><div class="wrap narrow"><h2>Common questions</h2><div class="faq">${LEARN.faq.map(([q, a, l]) => `<details><summary>${q}</summary><p>${a}</p>${l ? `<p class="small"><a href="${l[1]}">${l[0]}</a></p>` : ''}</details>`).join('')}</div></div></section>
     <section id="learn-words"><div class="wrap"><h2>Word list</h2><dl class="words">${Object.entries(LEARN.terms).sort((a, b) => a[1][0].localeCompare(b[1][0])).map(([, [t, f, d]]) => `<div><dt>${t}${f ? ` <span>${f}</span>` : ''}</dt><dd>${d}</dd></div>`).join('')}</dl></div></section>`;
     const rep = () => G.list.find(x => x.prov === S.lp && x.offer === 'job' && !['closed', 'paused'].includes(x.status) && LEARN.fee(x)) || G.list.find(x => x.prov === S.lp && x.offer === 'job');
@@ -655,7 +657,9 @@
         for (let m; (m = TRE.exec(text));) {
           const k = TK[m[1]]; if (seen.has(k)) continue; seen.add(k);
           frag = frag || document.createDocumentFragment(); frag.append(text.slice(last, m.index));
-          const b = document.createElement('button'); b.type = 'button'; b.className = 'term'; b.dataset.term = k; b.textContent = m[1]; b.setAttribute('aria-label', `${m[1]}, what is this?`); frag.append(b); last = m.index + m[1].length;
+          const b = document.createElement('button'); b.type = 'button'; b.className = 'term'; b.dataset.term = k; b.textContent = m[1]; b.setAttribute('aria-label', `${m[1]}, what is this?`); last = m.index + m[1].length;
+          const tail = (text.slice(last).match(/^[.,;:)!?”]+/) || [''])[0]; // keeps the full stop on the same line as the word
+          if (tail) { const w = document.createElement('span'); w.className = 'nb'; w.append(b, tail); frag.append(w); last += tail.length; } else frag.append(b);
         }
         if (frag) { frag.append(text.slice(last)); n.replaceWith(frag); }
       }
@@ -679,36 +683,51 @@
   // ---------- TEER search ----------
   const TEER = [['Management', 'Managers of any kind'], ['University', 'Jobs that usually need a degree'], ['College or supervisor', '2 years of college, an apprenticeship, or supervising'], ['Short college or training', 'Under 2 years of college, or 6 months of training'], ['High school', 'High school or a few weeks of training'], ['Short demonstration', 'No formal education needed']];
   const lower = t => /^(TEER|PEI|PGWP|NB|NS|BC|MB|SK|AB|CLB|French|English|Alberta|Manitoba|Saskatchewan|Nova|New|British|Ontario|Quebec|Memorial|International|NWT|Canada|Vancouver|Express|Atlantic|UPEI|PR)/.test(t) ? t : t[0].toLowerCase() + t.slice(1);
-  function teer() {
+  // The job box on “PR by job” and “Job chances”. A job entered on one page stays on the other. It starts empty.
+  const FIND = () => `<div class="find"><label for="t-q">TEER, NOC code or job title</label><input type="text" id="t-q" autocomplete="off" value="${esc(S.sj.q)}" placeholder="4, 65201 or barista"><div id="t-hits" aria-live="polite"></div></div>
+      <div id="t-mine"></div><fieldset class="chips" style="margin-bottom:22px"><legend>Or pick a level</legend>${TEER.map((t, i) => `<button type="button" class="chip" data-lvl="${i}" title="${t[1]}">TEER ${i}: ${t[0]}</button>`).join('')}</fieldset>
+      <div class="fields" id="t-more"></div>`;
+  const who = () => ({ permit: S.sj.permit, studyProv: S.sj.studyProv || (S.sj.permit && S.sj.permit !== 'pgwp' ? 'no' : '') });
+  const EMPTY = '<section style="padding-top:0;border:0"><div class="wrap"><div class="say"><p>Type or choose a job above to see the ranking. Nothing is chosen for you.</p></div></div></section>';
+  function bindFind(draw, help, click) {
     const f = S.sj;
-    main.innerHTML = `
-    <section style="padding-bottom:26px"><div class="wrap"><h1 tabindex="-1">Best province for your TEER or job</h1><p class="lead" style="margin-top:14px">Type a TEER level, a five-digit NOC code or a job title. We rank every province by its rules for that job, for someone who does not work there yet.</p>
-      <div class="find"><label for="t-q">TEER, NOC code or job title</label><input type="text" id="t-q" autocomplete="off" value="${esc(f.q)}" placeholder="4, 65201 or barista"><div id="t-hits" aria-live="polite"></div></div>
-      <fieldset class="chips" style="margin-bottom:22px"><legend>Or pick a level</legend>${TEER.map((t, i) => `<button type="button" class="chip" data-lvl="${i}" title="${t[1]}">TEER ${i}: ${t[0]}</button>`).join('')}</fieldset>
-      <div class="fields" id="t-more"></div></div></section>
-    <div id="t-out"></div>`;
-    const extra = () => { $('#t-more').innerHTML = `<div class="f"><label for="t-permit">Permit, if you want to narrow it</label><select id="t-permit" data-t="permit"><option value="">Any permit</option>${ASK.PERMITS.filter(x => x[0] !== 'idk').map(([a, b]) => `<option value="${a}"${f.permit === a ? ' selected' : ''}>${b}</option>`).join('')}</select></div>${f.permit === 'pgwp' ? `<div class="f"><label for="t-studyProv">Where you studied</label><select id="t-studyProv" data-t="studyProv"><option value="">Choose</option>${byName(ALL.filter(k => k !== 'NU')).map(k => `<option value="${k}"${f.studyProv === k ? ' selected' : ''}>${P[k].name}</option>`).join('')}</select></div>` : ''}`; };
+    const extra = () => { $('#t-more').innerHTML = `<div class="f"><label for="t-permit">Permit, if you want to narrow it</label>${help ? `<small>${help}</small>` : ''}<select id="t-permit" data-t="permit"><option value="">Any permit</option>${ASK.PERMITS.filter(x => x[0] !== 'idk').map(([a, b]) => `<option value="${a}"${f.permit === a ? ' selected' : ''}>${b}</option>`).join('')}</select></div>${f.permit === 'pgwp' ? `<div class="f"><label for="t-studyProv">Where you studied</label>${help ? '<small>Some provinces ask for this before they nominate you.</small>' : ''}<select id="t-studyProv" data-t="studyProv"><option value="">Choose</option>${byName(ALL.filter(k => k !== 'NU')).map(k => `<option value="${k}"${f.studyProv === k ? ' selected' : ''}>${P[k].name}</option>`).join('')}</select></div>` : ''}${help ? `<div class="f"><label for="t-fr">Could you do this job in French?</label><small>French is the normal language of work in Quebec.</small><select id="t-fr" data-t="fr"><option value="">Choose</option>${YN.map(([a, b]) => `<option value="${a}"${f.fr === a ? ' selected' : ''}>${b}</option>`).join('')}</select></div>` : ''}`; };
+    const show = () => {
+      $$('[data-lvl]').forEach(b => b.setAttribute('aria-pressed', !f.noc && b.dataset.lvl === f.teer));
+      $('#t-mine').innerHTML = has('job') && S.me.noc && S.me.noc !== f.noc ? `<p>The job in your own answers: <button type="button" class="link" data-noc="${S.me.noc}">${S.me.noc} ${nocName(S.me.noc)}</button></p>` : '';
+      draw(); save();
+    };
+    const set = (noc, teer) => { f.noc = noc; f.teer = teer; $('#t-hits').innerHTML = ''; show(); };
+    const pick = code => { f.q = `${code} ${nocName(code)}`; $('#t-q').value = f.q; set(code, code[1]); };
+    const hits = () => {
+      const r = C.findNoc(f.q), q = f.q.trim();
+      if (!q) return set('', '');
+      if (r.teer !== null) return set('', String(r.teer));
+      if (r.jobs.length === 1 && /^\d{5}/.test(q)) return set(r.jobs[0].code, r.jobs[0].code[1]);
+      $('#t-hits').innerHTML = q.length < 2 ? '' : r.jobs.length ? hitList(r.jobs) : '<p class="small" style="margin:10px 0 0">No job found. Try a simpler word, such as cook or driver.</p>';
+    };
     main.oninput = e => {
       if (e.target.id === 't-q') { f.q = e.target.value; hits(); return save(); }
-      const k = e.target.dataset.t; if (!k) return; f[k] = e.target.value; if (k === 'permit') { if (f.permit !== 'pgwp') f.studyProv = ''; extra(); $('#t-permit').focus(); } draw(); save();
+      const k = e.target.dataset.t; if (!k) return; f[k] = e.target.value; if (k === 'permit') { if (f.permit !== 'pgwp') f.studyProv = ''; extra(); $('#t-permit').focus(); } show();
     };
     main.onkeydown = e => { if (e.target.id === 't-q' && e.key === 'Enter') { e.preventDefault(); const r = C.findNoc(f.q); if (r.jobs[0]) pick(r.jobs[0].code); } };
     main.onclick = e => {
       const l = e.target.closest('[data-lvl]'), j = e.target.closest('[data-noc]');
-      if (l) { f.teer = l.dataset.lvl; f.noc = ''; f.q = ''; $('#t-q').value = ''; $('#t-hits').innerHTML = ''; draw(); save(); }
-      if (j) pick(j.dataset.noc);
+      if (l) { f.q = ''; $('#t-q').value = ''; set('', l.dataset.lvl); }
+      if (j) { const far = j.closest('#t-out'); pick(j.dataset.noc); if (far) { scrollTo(0, 0); $('#t-q').focus({ preventScroll: true }); } }
+      if (click) click(e);
     };
-    function pick(code) { const n = nocOf(code); f.noc = code; f.teer = code[1]; f.q = `${code} ${n.title}`; $('#t-q').value = f.q; $('#t-hits').innerHTML = ''; draw(); save(); }
-    function hits() {
-      const r = C.findNoc(f.q);
-      if (r.teer !== null) { f.teer = String(r.teer); f.noc = ''; $('#t-hits').innerHTML = ''; return draw(); }
-      if (r.jobs.length === 1 && /^\d{5}/.test(f.q.trim())) { f.noc = r.jobs[0].code; f.teer = f.noc[1]; $('#t-hits').innerHTML = ''; return draw(); }
-      $('#t-hits').innerHTML = f.q.trim().length < 2 ? '' : r.jobs.length ? hitList(r.jobs) : '<p class="small" style="margin:10px 0 0">No job found. Try a simpler word, such as cook or driver.</p>';
-    }
+    extra(); show(); if (f.q && !f.noc && f.teer === '') hits();
+  }
+  function teer() {
+    main.innerHTML = `
+    <section style="padding-bottom:26px"><div class="wrap"><h1 tabindex="-1">Best province for your TEER or job</h1><p class="lead" style="margin-top:14px">Type a TEER level, a five-digit NOC code or a job title. We rank every province by its PR rules for that job, for someone who does not work there yet. To see where the job itself is easier to get, open <a href="#jobs">job chances</a>.</p>
+      ${FIND()}</div></section>
+    <div id="t-out"></div>`;
+    const f = S.sj;
     function draw() {
-      $$('[data-lvl]').forEach(b => b.setAttribute('aria-pressed', !f.noc && b.dataset.lvl === f.teer));
-      if (f.teer === '') { $('#t-out').innerHTML = `<section style="padding-top:0;border:0"><div class="wrap"><div class="say"><p>Type or choose a job above to see the ranking.</p></div></div></section>`; return; }
-      const rows = CK.provinces({ noc: f.noc, teer: f.teer, permit: f.permit, studyProv: f.studyProv || (f.permit && f.permit !== 'pgwp' ? 'no' : '') }, todayStr()), n = f.noc && nocOf(f.noc), ok = rows.filter(x => x.best), top = ok.slice(0, 3), t = Number(f.teer), what = n ? `${n.title} (NOC ${n.code}, TEER ${t})` : `TEER ${t} jobs`, a = top[0];
+      if (f.teer === '') { $('#t-out').innerHTML = EMPTY; return; }
+      const rows = CK.provinces({ noc: f.noc, teer: f.teer, ...who() }, todayStr()), n = f.noc && nocOf(f.noc), ok = rows.filter(x => x.best), top = ok.slice(0, 3), t = Number(f.teer), what = n ? `${n.title} (NOC ${n.code}, TEER ${t})` : `TEER ${t} jobs`, a = top[0];
       const fed = CK.job({ noc: f.noc, teer: f.teer, permit: f.permit, studyProv: f.studyProv }, todayStr()).filter(x => ['CA', 'RUR'].includes(x.prov) && !x.no && !x.only).sort(CK.easier);
       $('#t-out').innerHTML = `
       ${a ? `<div class="hero" style="padding:36px 0"><div class="wrap hero-in"><div aria-live="polite"><p style="margin-bottom:8px">Asks for the least, for ${esc(what)}</p><h2 style="font-size:clamp(30px,4.4vw,44px)">${P[a.k].name}</h2><p class="lead">${a.best.name}. ${needText(a.best)}</p>${top.length > 1 ? `<p>Next: ${top.slice(1).map(x => P[x.k].name).join(', then ')}.</p>` : ''}</div>
@@ -721,15 +740,100 @@
       explain($('#t-out'));
     }
     function grid() {
-      const cols = TEER.map((_, t) => Object.fromEntries(CK.provinces({ teer: String(t), permit: f.permit, studyProv: f.studyProv || (f.permit && f.permit !== 'pgwp' ? 'no' : '') }, todayStr()).map(x => [x.k, x.score]))), avg = k => cols.reduce((a, c) => a + c[k], 0);
+      const cols = TEER.map((_, t) => Object.fromEntries(CK.provinces({ teer: String(t), ...who() }, todayStr()).map(x => [x.k, x.score]))), avg = k => cols.reduce((a, c) => a + c[k], 0);
       return C.ranked.slice().sort((a, b) => avg(b) - avg(a)).map(k => `<tr><th scope="row">${provLink(k)}</th>${cols.map(c => `<td style="background:color-mix(in srgb,var(--red) ${Math.round(c[k] * .4)}%,transparent)">${Math.round(c[k])}</td>`).join('')}</tr>`).join('');
     }
-    extra(); if (f.q && !f.noc) hits(); draw();
+    bindFind(draw);
   }
   function provRow(x, i) {
     const b = x.best;
     return `<li class="tr"><div class="rk"><b>${b ? i + 1 : '–'}</b><div><h3><a href="#province-${x.k.toLowerCase()}">${P[x.k].name}</a></h3>${b ? `<p>${guideLink(b.id, b.name)}. ${needText(b)} <span class="tag ${CHT[b.chance][1]}">${CHT[b.chance][0]}</span></p>` : '<p>No program is open for this job and permit.</p>'}</div><div class="rk-score">${b ? `<div><span>Score</span><strong class="num">${Math.round(x.score)} of 100</strong></div>${meter(x.score, 100)}` : ''}</div></div>
       <details class="grpd"><summary>${b ? `What ${P[x.k].name} asks for` : 'Why not'}</summary>${x.routes.map(progRow).join('')}${x.closed.length ? `<p style="margin-top:12px"><strong>Closed for this job or permit</strong></p><ul>${x.closed.map(c => `<li>${guideLink(c.id, c.name)}: ${c.no}</li>`).join('')}</ul>` : ''}</details></li>`;
+  }
+
+  // ---------- Job chances: where a job is easier to get ----------
+  const TIER = { more: ['More than average', 'open'], same: ['About average', ''], fewer: ['Fewer than average', 'limited'] };
+  const STAR = { 5: 'Very good', 4: 'Good', 3: 'Moderate', 2: 'Limited', 1: 'Very limited' }, SEEK = { 1: 'A small number', 2: 'A moderate number', 3: 'Several' };
+  const money = (c, v) => c.yearly ? `$${n0(v)}` : `$${v.toFixed(2)}`, payText = c => c && c.pay ? `${money(c, c.pay)} ${c.yearly ? 'a year' : 'an hour'}` : '';
+  const hirer = p => ['lmia', 'treaty', 'fmob', 'none'].includes(p) ? 'yes' : p && p !== 'study' ? 'no' : '';
+  function jobs() {
+    main.innerHTML = `
+    <section style="padding-bottom:26px"><div class="wrap"><h1 tabindex="-1">Where is it easier to get a job?</h1><p class="lead" style="margin-top:14px">Enter your job or TEER level. We rank the provinces by how many jobs are open for every 100 people in that job. The numbers come from Statistics Canada and Job Bank.</p>
+      ${FIND()}</div></section>
+    <div id="t-out"></div>`;
+    if (!HIRE.data()) return numbersLater();
+    bindFind(drawJobs, 'It decides if an employer needs an LMIA to hire you.', e => { const b = e.target.closest('[data-by]'); if (b) { S.sj.by = b.dataset.by; drawJobs(); save(); $(`[data-by="${S.sj.by}"]`).focus({ preventScroll: true }); } });
+  }
+  // The numbers are a separate file, so the rest of the site opens without waiting for them.
+  function numbersLater() {
+    const s = $('#hiring-data'), on = () => location.hash.slice(1) === 'jobs', say = t => { if (on()) $('#t-out').innerHTML = `<section style="padding-top:0;border:0"><div class="wrap"><div class="say"><p>${t}</p></div></div></section>`; };
+    say('Loading the job numbers.');
+    s.addEventListener('load', () => { if (on()) { jobs(); explain(main); } }, { once: true }); s.addEventListener('error', () => say('The job numbers did not load. Check your connection, then reload this page.'), { once: true });
+  }
+  function drawJobs() {
+    const f = S.sj, out = $('#t-out'), H = HIRE.data(); if (f.teer === '') { out.innerHTML = EMPTY; return; }
+    const n = f.noc && nocOf(f.noc), r = n ? HIRE.job(f.noc) : HIRE.teer(f.teer), J = n ? H.job[f.noc] : null, these = !n ? 'at this level' : r.exact ? 'in this job' : 'in these jobs', what = n ? `${n.title} (NOC ${n.code}, TEER ${f.teer})` : `TEER ${f.teer} jobs`;
+    const pnp = Object.fromEntries(CK.provinces({ noc: f.noc, teer: f.teer, ...who() }, todayStr()).map(x => [x.k, x])), qc = CK.job({ noc: f.noc, teer: f.teer, permit: f.permit, studyProv: f.studyProv }, todayStr()).find(x => x.prov === 'QC' && !x.no);
+    const prText = (k, long) => { const b = k === 'QC' ? qc : pnp[k] && pnp[k].best; return k === 'NU' ? 'Nunavut has no nominee program.' : !b ? `No program there takes ${n ? 'this job' : 'this level'}${f.permit ? ' with your permit' : ''}.` : `${guideLink(b.id, b.name)}. ${needText(b)}${b.off ? '' : ' Not confirmed on the official site.'}${long ? ` <span class="tag ${CHT[b.chance][1]}">${CHT[b.chance][0]}</span>` : ''}`; };
+    const ur = k => H.prov[k].ur, high = k => ur(k) >= 1.2 * ur('CA'), up = r.ranked.filter(x => x.tier === 'more' && (f.fr !== 'no' || x.k !== 'QC')), count = x => x.open === null ? x.rate * x.people / 100 : x.open, about = v => n0(v >= 1000 ? Math.round(v / 10) * 10 : Math.max(5, Math.round(v / 5) * 5));
+    const doubt = x => [x.est ? 'its number is an estimate from similar jobs' : x.rough ? 'its number is rough' : '', count(x) < 60 ? `only about ${about(count(x))} of these jobs are open there` : '', high(x.k) ? `unemployment there is ${n1(ur(x.k))}%` : ''].filter(Boolean);
+    const a = up.find(x => !doubt(x).length) || up[0], sure = a && !doubt(a).length, over = sure ? up.slice(0, up.indexOf(a)) : [], also = up.filter(x => x !== a && !over.includes(x)), num = x => `${n1(x.rate)}${x.est ? ', estimate' : x.rough ? ', rough number' : ''}`;
+    // Quebec first is little help to someone who does not speak French, so the best province outside it is named too, unless they said they do.
+    const best = l => l.find(x => !doubt(x).length) || l[0], away = r.ranked.filter(x => x.k !== 'QC'), other = a && a.k === 'QC' && f.fr !== 'yes' ? best(away.filter(x => x.tier === 'more')) || best(away) : null, qcUp = f.fr === 'no' && r.ranked.find(x => x.k === 'QC' && x.tier === 'more');
+    const first = up.filter(x => pnp[x.k] && pnp[x.k].best && pnp[x.k].best.chance === 'first').map(x => P[x.k].name), ch = n && r.change !== null ? Math.round(r.change * 100) : 0;
+    const avg = r.part ? 'The average of the provinces with a number' : 'The Canadian average', list = r.ranked.map((x, i) => ({ ...x, i })), pay = k => J && J.at[k].pay ? J.at[k].pay / (J.at[k].yearly ? 2080 : 1) : 0;
+    if (n && f.by === 'most') list.sort((x, y) => count(y) - count(x)); if (n && f.by === 'pay') list.sort((x, y) => pay(y.k) - pay(x.k));
+    const max = Math.max(...list.map(x => x.rate)), need = hirer(f.permit);
+    out.innerHTML = `
+      <div class="hero" style="padding:36px 0"><div class="wrap hero-in"><div aria-live="polite"><p style="margin-bottom:8px">${sure ? 'Best odds with solid numbers, for ' : a ? 'Best odds, but less certain, for ' : ''}${esc(what)}</p><h2 style="font-size:clamp(30px,4.4vw,44px)">${a ? P[a.k].name : qcUp ? 'No province outside Quebec stands out' : 'No province stands out'}</h2>
+        <p class="lead">${a ? `${n1(a.rate)} open jobs for every 100 people ${these}. ${avg} is ${n1(r.ca)}.` : `${qcUp ? 'No other province' : 'No province'} is far above average. ${avg} is ${n1(r.ca)} open jobs for every 100 people ${these}. Compare pay and PR rules instead.`}</p>${other ? `<p>French is the normal language of work in Quebec. Outside Quebec, ${other.tier === 'more' ? `the best is ${P[other.k].name} (${num(other)})` : `no province is well above average. The closest is ${P[other.k].name} (${num(other)})`}.</p>` : ''}${a && !sure ? `<p>Be careful: ${listOf(doubt(a))}.</p>` : ''}${also.some(x => x !== other) ? `<p>Also well above average: ${listOf(also.filter(x => x !== other).slice(0, 4).map(x => `${P[x.k].name} (${num(x)})`))}.</p>` : ''}${over.slice(0, 3).map(x => `<p>${P[x.k].name} ranks higher (${n1(x.rate)}), but ${listOf(doubt(x))}.</p>`).join('')}${first.length ? `<p>${listOf(first)} also ${first.length === 1 ? 'picks' : 'pick'} this job first for PR.</p>` : ''}</div>
+        <nav class="map" aria-label="Provinces ranked by open jobs">${mapHtml(r.ranked, 'Not ranked')}</nav></div></div>
+      <section><div class="wrap">${n ? '' : '<p class="note"><strong>This is for the whole TEER level.</strong> Jobs at one level differ a lot. Enter your job title for a much better answer.</p>'}${n && !r.exact ? `<p class="note"><strong>This compares similar jobs.</strong> Too few provinces have a published number for this exact job, so we used its wider group: ${r.title}.</p>` : ''}
+        ${n && J.ca ? `<p>Across Canada, about ${about(J.ca)} of these jobs are open${Math.abs(ch) >= 5 ? `, ${ch > 0 ? 'up' : 'down'} ${Math.abs(ch)}% from the year before` : ''}.${r.demand ? ` ${{ more: 'That is more for each worker than in the average job, so you start with better odds.', fewer: 'That is fewer for each worker than in the average job, so expect competition everywhere.', same: 'For each worker, that is close to the average job.' }[r.demand]}` : ''}</p>` : ''}
+        <h2>Provinces ranked</h2><p>The black mark on each bar is ${avg[0].toLowerCase() + avg.slice(1)}. “More” and “fewer” mean a gap of at least 20%.</p>
+        ${n ? chips('by', [['easy', 'Easiest first'], ['most', 'Most open jobs'], ['pay', 'Highest pay']], f.by || 'easy', 'Sort by') : ''}
+        <ol class="ranks">${list.map(x => { const c = J && J.at[x.k], ex = n && !r.exact && r.own.at[x.k], ads = n ? LEARN.jobAds(f.noc, x.k) : ''; return `<li class="tr"><div class="rk"><b>${x.i + 1}</b><div><h3><a href="#province-${x.k.toLowerCase()}">${P[x.k].name}</a></h3><p class="tags"><span class="tag ${TIER[x.tier][1]}">${TIER[x.tier][0]}</span>${x.est ? '<span class="tag">Estimate</span>' : x.rough ? '<span class="tag">Rough number</span>' : ''}${x.k === 'QC' && f.fr !== 'yes' ? '<span class="tag limited">French needed</span>' : ''}</p>
+          <p>About ${about(count(x))} open jobs${n && !r.exact ? ' in the group' : ''}.${c && c.pay ? ` Usual pay ${payText(c)}.` : ''} Unemployment ${n1(ur(x.k))}%${high(x.k) ? ', well above the Canadian average' : ''}.</p><p><strong>PR:</strong> ${prText(x.k, 1)}</p></div>
+          <div class="rk-score"><div><span>Open for every 100 people</span><strong class="num">${n1(x.rate)}</strong></div>${meter(x.rate, max, r.ca)}</div></div>
+          ${n ? `<details class="grpd"><summary>More about ${P[x.k].name}</summary><dl class="facts">
+            ${ex && ex.rate !== null ? `<div><dt>This exact job</dt><dd>${n1(ex.rate)} open for every 100 people</dd></div>` : ''}<div><dt>People ${these}</dt><dd>About ${n0(Math.round(x.people / 10) * 10)}</dd></div>
+            ${c.pay ? `<div><dt>Pay, low to high</dt><dd>${c.low ? money(c, c.low) : '?'} to ${c.high ? money(c, c.high) : '?'} ${c.yearly ? 'a year' : 'an hour'}</dd></div>` : ''}
+            ${c.outlook ? `<div><dt>Job Bank’s outlook, ${H.outlook}</dt><dd>${STAR[c.outlook]}, compared with other jobs there</dd></div>` : ''}${SEEK[c.why[2]] ? `<div><dt>Unemployed people with this experience</dt><dd>${SEEK[c.why[2]]}, says Job Bank</dd></div>` : ''}
+            <div><dt>Foreign workers approved for this job</dt><dd>${c.hired ? n0(c.hired) : 'None'}, ${H.approved[0]} to ${H.approved[1]}</dd></div></dl>
+            ${areaText(f.noc, x.k)}${x.est ? `<p>Statistics Canada does not publish this job’s number here. We estimated it from ${x.est}.</p>` : ''}
+            <ul class="lnk"><li><a href="${ads}">These jobs on Job Bank now</a></li>${need === 'no' ? '' : `<li><a href="${LEARN.jobAds(f.noc, x.k, 1)}">Only jobs open to people without a Canadian permit</a></li>`}${LEARN.jobLinks(x.k).slice(1, -1).filter(l => f.noc[0] === '3' || !/health/i.test(l[0])).map(([t, u]) => `<li><a href="${u}">${t}</a></li>`).join('')}</ul></details>` : ''}</li>`; }).join('')}</ol>
+        <p style="margin-top:18px"><a href="#teer">See every PR program for ${n ? 'this job' : 'this level'}</a>, or <a href="#start">check the rules with your own answers</a>.</p></div></section>
+      ${r.rest.length ? `<section><div class="wrap"><h2>Not ranked</h2><p>${n ? 'Statistics Canada publishes no reliable number for this job here, so we do not guess a rank. The closest wider group is shown instead.' : 'Too many numbers are missing at this level, so we show all jobs together instead.'}</p><table class="stack nr"><thead><tr><th>Province</th><th>Closest number we have</th><th>Unemployment</th><th>PR</th></tr></thead><tbody>${r.rest.map(x => `<tr><th scope="row">${provLink(x.k)}</th><td>${n && x.people < HIRE.FEW ? `${x.people ? `Only about ${Math.max(5, Math.round(x.people / 5) * 5)} people do ${r.exact ? 'this job' : 'these jobs'} here. ` : ''}` : ''}${x.near.title}: ${n1(x.near.rate)} open for every 100 people. Canada: ${n1(x.near.ca)}.${J && J.at[x.k].pay ? ` Usual pay ${payText(J.at[x.k])}.` : ''}</td><td data-l="Unemployment">${n1(ur(x.k))}%</td><td data-l="PR">${prText(x.k)}</td></tr>`).join('')}</tbody></table></div></section>` : ''}
+      ${n ? '' : `<section><div class="wrap"><h2>TEER ${f.teer} jobs with the most openings</h2><p>Across Canada, for the number of people in each job. Choose one to rank the provinces for it.</p><ul class="hits">${HIRE.top(f.teer).map(x => `<li><button type="button" data-noc="${x.code}"><b>${x.code}</b><span>${nocName(x.code)}</span><i>${n1(x.rate)} for every 100</i></button></li>`).join('')}</ul></div></section>`}
+      ${need === 'no' ? '' : lmiaBox(n, J, need)}
+      ${n && r.asks.some(x => x !== null) ? `<section><div class="wrap"><h2>What employers offer and ask for</h2><p>Share of the open jobs across Canada. Most PR programs need a full-time, permanent job.</p><dl class="facts">${[['Full-time', 0], ['Permanent', 1], ['Ask for less than 1 year of experience', 2], ['Open for 90 days or more', 3]].filter(([, i]) => r.asks[i] !== null).map(([t, i]) => `<div><dt>${t}</dt><dd class="num">${r.asks[i]}%</dd></div>`).join('')}</dl><p>Some jobs need a licence from the province before you can start, such as nurse, teacher and many trades. <a href="https://www.jobbank.gc.ca/findajob/foreign-candidates">Check your job on Job Bank</a>.</p></div></section>` : ''}
+      <section><div class="wrap"><h2>Every TEER level at a glance</h2><p>Open jobs for every 100 people. Darker means more than the Canadian average for that level. A dash means too few numbers are published.</p>${glance()}</div></section>
+      <section><div class="wrap narrow"><h2>How this works</h2><ul><li><strong>Open jobs.</strong> Statistics Canada asks about 100,000 workplaces every 3 months. We average ${H.from} to ${H.to}.</li><li><strong>People in the job.</strong> The 2021 Census, raised by how much each province’s labour force has grown since. It is the only count made the same way everywhere.</li><li><strong>The order.</strong> More open jobs for every 100 people means fewer people for each opening. Pay, unemployment and PR rules are shown but do not change the order.</li><li><strong>Rough number.</strong> Statistics Canada says to use it with caution, or published only 2 of the 4 quarters.</li><li><strong>Estimate.</strong> The number for this job is hidden, so we worked it out from similar jobs. We do this only when the job is at least 30% of the wider group. On jobs with a known number, it was usually within about 17%.</li><li><strong>Not used for the order.</strong> Job Bank’s star ratings, because Job Bank says they cannot be compared between provinces.</li></ul>
+        <h3 style="margin-top:22px">What is not counted</h3><p>Self-employed work, jobs in private homes and religious groups, and federal, provincial and territorial government offices. A high rank does not promise you a job.</p>
+        <p class="small">Open jobs ${H.from} to ${H.to}, unemployment ${H.month}, pay ${H.wages}, read on ${H.read}. <a href="https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1410044401">Open jobs</a>, <a href="https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=9810044901">census</a>, <a href="https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1410028701">unemployment</a>, <a href="https://open.canada.ca/data/en/dataset/adad580f-76b0-4502-bd05-20c125de9116">pay</a>, <a href="https://open.canada.ca/data/en/dataset/b0e112e9-cf53-4e79-8838-23cd98debe5b">outlook</a>, <a href="https://www.jobbank.gc.ca/trend-analysis/search-job-outlooks/frequently-asked-questions">Job Bank on comparing ratings</a>.</p></div></section>`;
+    explain(out);
+  }
+  // Areas inside one province, best rated first.
+  function areaText(noc, k) {
+    const l = HIRE.areas(noc, k); if (!l.length) return '';
+    return `<p><strong>Areas in ${inProv(k)}, by Job Bank’s outlook.</strong> ${[5, 4, 3, 2, 1].map(r => [r, l.filter(a => a.r === r).map(a => a.name)]).filter(x => x[1].length).map(([r, a]) => `${STAR[r]}: ${listOf(a)}.`).join(' ')}</p>`;
+  }
+  function lmiaBox(n, J, need) {
+    const L = LEARN.lowWage, H = HIRE.data(), old = todayStr() > L.until, exempt = n && (n.code === '42202' || /^8[0-5]/.test(n.code));
+    const rows = ALL.map(k => k).sort((a, b) => P[a].name.localeCompare(P[b].name)).map(k => {
+      const c = J && J.at[k], city = Object.entries(L.city[k] || {}), shut = city.filter(x => x[1] >= L.limit), open = city.filter(x => x[1] < L.limit), hourly = c && c.pay ? c.pay / (c.yearly ? 2080 : 1) : 0, hi = hourly >= L.line[k];
+      const got = n ? J.at[k].hired : Object.values(H.job).filter(j => j.code[1] === S.sj.teer).reduce((t, j) => t + j.at[k].hired, 0);
+      return `<tr><th scope="row">${P[k].name}</th><td data-l="Low-wage below">$${L.line[k].toFixed(2)}${hourly ? `<small>Usual pay ${payText(c)}: ${hi ? 'high-wage' : 'low-wage'}</small>` : ''}</td><td data-l="Low-wage not processed in">${shut.length ? listOf(shut.sort((a, b) => b[1] - a[1]).map(([t, u]) => `${t} (${n1(u)}%)`)) : 'No city'}</td><td data-l="Still processed in">${open.length ? `${listOf(open.map(x => x[0]))}, and places outside the listed cities` : shut.length ? 'Places outside the listed cities' : 'All places'}</td><td data-l="Workers approved" class="num">${n0(got)}</td></tr>`;
+    }).join('');
+    const body = `<p>An LMIA is the government’s approval to hire a foreign worker. If you have an open permit, you do not need one.</p><ul><li>Pay below the province’s line is “low-wage”. Pay at or above it is “high-wage”.</li><li>Low-wage applications are not processed in cities with ${L.limit}% unemployment or more.</li><li>${exempt ? '<strong>Your job is an exception to the city limit.</strong> So are' : 'Exceptions to the city limit:'} farm jobs, construction, food manufacturing, hospitals, nursing homes, some home care, early childhood educators, and jobs of 120 days or less.</li></ul>
+      ${old ? `<p class="note"><strong>These city rates ended on ${D(CK.toDay(L.until))}.</strong> Check the <a href="${L.src}">current list</a> before you rely on it.</p>` : ''}<table class="stack lm"><thead><tr><th>Province</th><th>Low-wage below</th><th>Low-wage not processed in</th><th>Still processed in</th><th class="n">Workers approved</th></tr></thead><tbody>${rows}</tbody></table>
+      <p class="small">City rates apply until ${D(CK.toDay(L.until))}, then new ones are posted. Workers approved are positions on positive LMIAs, ${H.approved[0]} to ${H.approved[1]}, and not all of them led to a permit. <a href="${L.src}">City rates and exceptions</a>, <a href="${L.lineSrc}">pay lines</a>, <a href="https://open.canada.ca/data/en/dataset/90fed587-1364-4f33-a9ee-208181dc0b97">approved employers</a>.</p>`;
+    return need === 'yes' ? `<section id="jobs-lmia"><div class="wrap"><h2>Your employer will usually need an LMIA</h2>${body}</div></section>` : `<section id="jobs-lmia"><div class="wrap"><h2>If an employer needs an LMIA to hire you</h2><p>This applies if you have no open work permit. Choose your permit above, or open the rules here.</p><details class="grpd"><summary>LMIA rules by province</summary>${body}</details></div></section>`;
+  }
+  function glance() {
+    const H = HIRE.data(), cols = TEER.map((_, t) => HIRE.teer(t)), all = k => HIRE.whole(k).rate, cell = (v, ca) => v === null ? '<td>–</td>' : `<td style="background:color-mix(in srgb,var(--red) ${Math.round(Math.max(0, Math.min(1, (v / ca - .6) / 1.1)) * 40)}%,transparent)">${n1(v)}</td>`;
+    const row = (name, k) => `<tr><th scope="row">${name}</th>${cell(all(k), all('CA'))}${cols.map(c => cell(k === 'CA' ? c.ca : c.at[k].rate, c.ca)).join('')}</tr>`;
+    return `<div class="scroll"><table class="heat"><thead><tr><th>Province</th><th>All jobs</th>${TEER.map((_, i) => `<th>TEER ${i}</th>`).join('')}</tr></thead><tbody>${H.keys.slice().sort((a, b) => all(b) - all(a)).map(k => row(provLink(k), k)).join('')}${row('<strong>Canada</strong>', 'CA')}</tbody></table></div>`;
   }
 
   // ---------- Pathways ----------
@@ -780,7 +884,8 @@
       <li><strong>Alberta’s communities change often.</strong> We read the pages of ${TOWNS.rural.filter(t => t.off).length} of the 31 communities. For ${TOWNS.rural.filter(t => t.st === 'ask').length} we found no current status. Ask the community before you accept a job.</li>
       <li><strong>Many 2027 dates are not published yet.</strong> On ${RULES.checked} we found no 2027 spaces for Alberta, no next round for Ontario and no dates for Saskatchewan’s May and September windows.</li>
       <li><strong>Rules scores are opinions.</strong> The statistics are official. The 0 to 10 scores for how open the rules are belong to this guide, with a reason beside each one.</li>
-      <li><strong>The job ranking is this guide’s own.</strong> It uses the published rules for each job code, but provinces can change priorities in any round.</li>
+      <li><strong>Job chances are averages.</strong> Statistics Canada hides numbers it cannot rely on, so small provinces are often estimated or not ranked. A high rank means more open jobs for each worker. It does not promise you a job.</li>
+      <li><strong>The PR ranking by job is this guide’s own.</strong> It uses the published rules for each job code, but provinces can change priorities in any round.</li>
       <li><strong>Costs are ranges.</strong> Government fees are exact. Test, credential and medical prices are set by private companies and change by city.</li>
       <li><strong>Guides are a starting point.</strong> Provinces can ask for papers that are not on these lists. Always use the official checklist too.</li>
       <li><strong>Graduates are counted where they landed.</strong> IRCC does not publish the province where each new permanent resident studied.</li>
@@ -849,7 +954,7 @@
   }
 
   // ---------- Routing ----------
-  const VIEWS = { home, start: start_, permit, moving, learn, compare, pnp, teer, students, calculator, pathways, data, sources };
+  const VIEWS = { home, start: start_, permit, moving, learn, compare, pnp, teer, jobs, students, calculator, pathways, data, sources };
   function route(first) {
     const id = location.hash.slice(1).toLowerCase(), m = id.match(/^province-([a-z]{2})$/), k = m && m[1].toUpperCase();
     const gd = id.match(/^guide-([a-z0-9-]+)$/), g = gd && GUIDES.get(gd[1]);

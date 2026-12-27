@@ -291,6 +291,19 @@ fieldset.yn > legend { font: 600 16px/1.3 var(--body); margin-bottom: 5px; }
 .tr .rk h3 a { color: inherit; text-decoration: none; }
 .tr .rk h3 a:hover { text-decoration: underline; }
 .tr details { margin: 0 0 10px 78px; }
+.tr .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 7px; }
+.tr .facts { margin-bottom: 14px; }
+.lnk { list-style: none; padding: 0; margin: 0 0 6px; display: flex; flex-wrap: wrap; gap: 0 24px; }
+.ranks .lnk li { margin: 0; border: 0; }
+.nb { white-space: nowrap; }
+.lnk a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+.lm td small { display: block; }
+.lm th, .nr th { width: 15%; }
+.lm td:nth-child(2), .lm th:nth-child(2) { width: 20%; }
+.lm th:last-child { width: 11%; }
+.lm td:last-child { text-align: right; }
+.nr th:nth-child(2) { width: 38%; }
+.nr th, .nr td { padding-right: 22px; }
 
 /* Start here, plans and Learn */
 .narrow { max-width: 780px; }
@@ -449,7 +462,7 @@ fieldset.yn > legend { font: 600 16px/1.3 var(--body); margin-bottom: 5px; }
   .stack tr { display: block; padding: 13px 0; border-bottom: 1px solid var(--line); }
   .stack th, .stack td { display: block; border: 0; padding: 2px 0; text-align: left; white-space: normal; }
   .stack th { font-size: 18px; }
-  .ckt th, .ckt td:last-child, .towns th, .stack.dt th, .stack.dt td:nth-child(2) { width: auto; }
+  .ckt th, .ckt td:last-child, .towns th, .stack.dt th, .stack.dt td:nth-child(2), .stack.lm th, .stack.lm td, .stack.nr th { width: auto; text-align: left; }
   .ckt th { font-size: 17px; }
   .stack td[data-l]::before { content: attr(data-l) ": "; color: var(--mute); }
 }

@@ -20,7 +20,7 @@ const LEARN = (() => {
     pgwp: ['PGWP', 'Post-graduation work permit', 'A work permit for people who finish an eligible program in Canada. It lets you work for almost any employer. You get it once.', ['PGWP', 'post-graduation work permit', 'post-graduation permit']],
     open: ['Open work permit', '', 'A permit that lets you work for almost any employer, such as a PGWP or a spousal permit.', ['open permit', 'open work permit', 'open work permits']],
     closed: ['Employer-specific work permit', 'Also called a closed permit', 'A permit that lets you work only for the employer named on it.', ['employer-specific']],
-    lmia: ['LMIA', 'Labour Market Impact Assessment', 'A paper your employer gets from the government to show it could not find a Canadian for the job.', ['LMIA']],
+    lmia: ['LMIA', 'Labour Market Impact Assessment', 'A paper your employer gets from the government to show it could not find a Canadian for the job. With an open work permit you do not need one.', ['LMIA']],
     eca: ['ECA', 'Educational credential assessment', 'A report that says what your foreign diploma equals in Canada. You need it only for study outside Canada.', ['ECA', 'credential assessment', 'credential assessments']],
     cec: ['Canadian Experience Class', 'CEC', 'An Express Entry program for people with at least 1 year of skilled work in Canada.', ['Canadian Experience Class']],
     fsw: ['Federal Skilled Worker', 'FSW', 'An Express Entry program for skilled workers, including people who have never worked in Canada.', ['Federal Skilled Worker']],
@@ -86,6 +86,8 @@ const LEARN = (() => {
     AB: [['alis, Alberta’s job site', 'https://alis.alberta.ca/look-for-work/']], BC: [['WorkBC', 'https://www.workbc.ca/'], ['Health Match BC, for health jobs', 'https://www.healthmatchbc.org/']], MB: [['Immigrate Manitoba: work', 'https://immigratemanitoba.com/work/']],
     NB: [['NBjobs', 'https://www.nbjobs.ca/']], SK: [['SaskJobs', 'https://www.saskjobs.ca/']], ON: [['Employment Ontario', 'https://www.ontario.ca/page/employment-ontario']], PE: [['WorkPEI', 'https://www.workpei.ca/']],
   };
+  // Live job ads for one job in one province. abroad = only jobs open to people without a Canadian work permit.
+  const jobAds = (noc, k, abroad) => `${JB}jobsearch/jobsearch?fn21=${noc}&fprov=${k}${abroad ? '&fglo=1' : ''}`;
   const jobLinks = k => [[`Job Bank: jobs in this province`, `${JB}jobsearch/jobsearch?fprov=${k}`], ...(boards[k] || []), ['Job Bank: jobs open to people outside Canada', `${JB}findajob/foreign-candidates`]];
 
   // What each language level means, with the lowest test scores that reach it.
@@ -142,6 +144,20 @@ Thank you for your time,
   };
   // LMIA averages in business days for November 2026, and the advertising that comes first, in calendar days.
   const lmia = { high: 108, low: 80, pr: 188, talent: 9, farm: 19, season: 13, ads: [14, 56] };
+  // Low-wage LMIA applications are not processed in cities at 6% unemployment or more. Service Canada posts new city rates every 3 months, next on 8 January 2027.
+  // line = the hourly pay that separates low-wage from high-wage, since 17 July 2026. Both pages read on 27 December 2026.
+  const EW = 'https://www.canada.ca/en/employment-social-development/services/foreign-workers/';
+  const lowWage = {
+    until: '2027-01-07', limit: 6, src: EW + 'refusal.html', lineSrc: EW + 'median-wage.html',
+    line: { NL: 33.6, PE: 31.2, NS: 31.96, NB: 31.73, QC: 36, ON: 36.92, MB: 31.33, SK: 34.62, AB: 37.5, BC: 38.4, YT: 45.6, NT: 48, NU: 45 },
+    city: {
+      NL: { 'St. John’s': 6.4 }, NS: { Halifax: 6.1 }, NB: { Moncton: 8.1, 'Saint John': 5.5, Fredericton: 6.2 },
+      QC: { Saguenay: 3.7, 'Quebec City': 4.3, Sherbrooke: 4.2, 'Trois-Rivières': 5.7, Drummondville: 3.8, Montreal: 7.2, Gatineau: 7.9 },
+      ON: { Ottawa: 7.9, Kingston: 6.3, 'Belleville–Quinte West': 6.4, Peterborough: 6.3, Oshawa: 9.8, Toronto: 7.5, Hamilton: 7.4, 'St. Catharines–Niagara': 6.5, 'Kitchener–Cambridge–Waterloo': 7.6, Brantford: 6.3, Guelph: 7.5, London: 9.1, Windsor: 7.9, Barrie: 6.2, 'Greater Sudbury': 6.2, 'Thunder Bay': 4.6 },
+      MB: { Winnipeg: 5.9 }, SK: { Regina: 6.7, Saskatoon: 6.5 }, AB: { Lethbridge: 6, Calgary: 6.4, 'Red Deer': 6.9, Edmonton: 7.6 },
+      BC: { Kelowna: 8.6, Kamloops: 3.6, Chilliwack: 5.6, 'Abbotsford–Mission': 7.6, Vancouver: 7, Victoria: 5.8, Nanaimo: 6.6 },
+    },
+  };
 
   // What each province says about time left on your permit: [province, rule, source, official page read].
   const L = 'https://www.gov.nl.ca/immigration/', AL = 'https://www.alberta.ca/';
@@ -231,6 +247,6 @@ Thank you for your time,
   // From IRCC's briefing to Parliament, 23 March 2026. These groups overlap, so they are not parts of one total.
   const people = { date: '31 January 2026', rows: [['Temporary workers in Canada', 1481590], ['People on a post-graduation permit', 488026], ['Spouses and dependants on open permits', 196803], ['People working while they wait for PR', 167000]], src: CA + 'corporate/transparency/committees/cimm-mar-23-2026/temporary-foreign-workers.html' };
 
-  return { moving, aipPicks, pace, lmia, left, keep, people, terms, times, ircc, irccId, decide, fee, cost, employer, jobLinks, levels, faq, message };
+  return { moving, aipPicks, pace, lmia, lowWage, left, keep, people, terms, times, ircc, irccId, decide, fee, cost, employer, jobLinks, jobAds, levels, faq, message };
 })();
 if (typeof module !== 'undefined') module.exports = LEARN;

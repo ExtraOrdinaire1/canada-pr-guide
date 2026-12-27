@@ -9,7 +9,8 @@ A guide to permanent residence in Canada. It has:
 - a step-by-step guide with tick boxes for every PNP program and the main federal ones
 - all 11 provincial and territorial nominee programs, ranked and compared side by side
 - plain-word explanations: tap any dotted word to see what it means
-- a search that ranks the provinces for any TEER level, NOC code or job title
+- job chances: enter a TEER level, NOC code or job title and see which provinces have the most open jobs for every 100 people in that job, with pay, unemployment, live job ads and LMIA limits
+- a search that ranks the provinces by their PR rules for any TEER level, NOC code or job title
 - a student planner for staying or moving
 - score calculators for Express Entry and six provincial grids
 
@@ -36,6 +37,8 @@ What you type stays in your own browser. It is not sent anywhere.
 | `js/data-ircc.js` | Government statistics, 2015 to October 2026, made by the script below |
 | `js/data-learn.js` | Word list, common questions, times, costs, what employers must do, and how often each program picks people |
 | `js/data-noc.js` | Every official job code with example titles, made by `tools/build_noc.py` |
+| `js/data-hiring.js` | Open jobs, workers, pay and outlook for 516 jobs in 13 provinces and territories, made by `tools/build_hiring.py` |
+| `js/hiring.js` | The job chances ranking, and when a number is too weak to rank |
 | `js/data-towns.js` | Alberta's 31 rural communities and the federal community programs, with each one's own conditions |
 | `js/ask.js` | Every question the site asks, and when it is asked |
 | `js/check.js` | The rules of 55 programs, checked one by one against the answers |
@@ -43,12 +46,19 @@ What you type stays in your own browser. It is not sent anywhere.
 | `js/app.js`, `css/site.css` | The pages and their look |
 | `tests/calc.test.js` | Checks on the scores and data |
 | `tests/check.test.js` | Checks on the program rules, with dates and random people |
+| `tests/hiring.test.js` | Checks on the job chances ranking, for every job code |
 
 ## Update it
 
 Refresh the statistics after IRCC's monthly update (needs Python 3.9 or later):
 
     python tools/build_data.py
+
+Refresh the job numbers in mid-March, June, September and December, when Statistics Canada posts a new quarter:
+
+    python tools/build_hiring.py
+
+Service Canada changes the city unemployment rates for low-wage LMIAs every 3 months, next on 8 January 2027. Enter them by hand under `lowWage` in `js/data-learn.js`. After the end date, the page warns that they are old.
 
 Run the checks after any change (needs Node.js 18 or later):
 
@@ -61,4 +71,5 @@ Run the checks after any change (needs Node.js 18 or later):
 - The 0 to 10 scores for how open each province's rules are, and the method behind the TEER ranking, are this guide's own opinion. Both are explained on the site.
 - The “Does my work count?” rules live in `moving` and `aipPicks` in `js/data-learn.js`. A test checks that they agree with `js/check.js`, so change both together.
 - Waiting times are published numbers only. After a new year or a new round, update `pace` and `lmia` in `js/data-learn.js` and the waits in `js/check.js`.
+- Job chances use open jobs divided by people in the job. Statistics Canada hides unreliable numbers, so 292 of the 516 jobs are compared through a wider group of similar jobs, and some provinces are estimated or not ranked. The page says which. Job Bank’s star ratings are not used for the order, because Job Bank says they cannot be compared between provinces.
 - Statistics and job codes come from IRCC and Statistics Canada open data. IRCC rounds to the nearest 5.
