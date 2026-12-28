@@ -47,8 +47,8 @@ const NEWSPAGE = (() => {
     function news(sec) {
       const S = state(), f = S.nw, k0 = sec && sec.toUpperCase(); if (k0 && (P[k0] || k0 === 'CA')) { f.k = k0; f.t = ''; } shown = 30;
       const src = Object.values(N.sources), quiet = src.filter(s => s.bad), flags = Object.entries(PAGES).sort((a, b) => b[1][0].localeCompare(a[1][0]));
-      main.innerHTML = `<section style="padding-bottom:22px"><div class="wrap"><h1 tabindex="-1">News and draws</h1><p class="lead" style="margin-top:14px">Read every morning from ${src.length} official pages of Canada and the provinces. Last checked on ${long(now)}.</p>
-        ${FREE ? '' : `<p class="note"><strong>This copy does not update by itself.</strong> The public site does, every morning: <a href="${SITE.url}#news">open the latest news</a>.</p>`}
+      main.innerHTML = `<section style="padding-bottom:22px"><div class="wrap"><h1 tabindex="-1">News and draws</h1><p class="lead" style="margin-top:14px">Read every day from ${src.length} official pages of Canada and the provinces. Last checked on ${long(now)}.</p>
+        ${FREE ? '' : `<p class="note"><strong>This copy does not update by itself.</strong> The public site does, every day: <a href="${SITE.url}#news">open the latest news</a>.</p>`}
         <div class="fields" style="max-width:420px;grid-template-columns:1fr"><div class="f"><label for="nw-k">Show news for</label><select id="nw-k"><option value="">Canada and every province</option><option value="CA"${f.k === 'CA' ? ' selected' : ''}>Canada (federal)</option>${byName(ALL.filter(k => N.items.some(x => prov(x) === k))).map(k => `<option value="${k}"${f.k === k ? ' selected' : ''}>${P[k].name}</option>`).join('')}</select></div></div>
         <fieldset class="chips" style="margin:18px 0 0"><legend>About</legend>${KINDS.map(([v, t]) => `<button type="button" class="chip" data-nw="${v}" aria-pressed="${f.t === v}">${t}</button>`).join('')}</fieldset></div></section>
         <section style="padding-top:0;border:0"><div class="wrap" id="nw-out" aria-live="polite"></div></section>

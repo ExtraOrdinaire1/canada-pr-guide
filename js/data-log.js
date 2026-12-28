@@ -1,9 +1,9 @@
 // What changed on this site, newest first. The Sources page shows it, and "node tools/changelog.mjs" writes CHANGELOG.md from it.
 // score: true means results or points can differ from before. tests/golden.test.js fails until such a change has its own entry here.
 const LOG = [
-  { id: 5, date: '2026-12-27', score: true, title: 'News every morning, and numbers that update by themselves', items: [
+  { id: 5, date: '2026-12-27', score: true, title: 'News every day, and numbers that update by themselves', items: [
     'New page: news and draws from 25 official pages, for Canada and each province.',
-    'Express Entry scores, provincial draws, spaces left in Alberta and Saskatchewan, intake dates, waiting times and LMIA city rates now come straight from the official pages, every morning.',
+    'Express Entry scores, provincial draws, spaces left in Alberta and Saskatchewan, intake dates, waiting times and LMIA city rates now come straight from the official pages, every day.',
     'About 160 official rules pages are compared with the day we read them. If one changes, every guide, score or answer that relies on it shows a warning until the change has been read and a person has approved the correction.',
     'New: how some workers in Quebec can get up to 12 more months, how Manitoba renews its support letters, and taking a course while you work.',
     'New in the list of ways to get PR: the pilot for French-speaking students, which opens for PR in winter 2027, and the Hong Kong pathways, closed since 31 August 2026.',

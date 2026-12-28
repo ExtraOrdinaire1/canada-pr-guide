@@ -200,6 +200,20 @@ class Pages(unittest.TestCase):
             seen.append(bool(flags))
         self.assertEqual(seen, [False, False, True])
 
+    def test_two_runs_on_one_day_count_as_one(self):
+        s, _, _ = self.step({}, self.TEXT, '2026-12-27')
+        new = ''.join(f'<p>Completely new sentence {i} about another way to apply.</p>' for i in range(20))
+        seen = []
+        for day in ('2026-12-28', '2026-12-28', '2026-12-29', '2026-12-29', '2026-12-30'):
+            s, flags, _ = self.step(s, new, day)
+            seen.append(bool(flags))
+        self.assertEqual(seen, [False, False, False, False, True])
+        s, _, _ = self.step({}, self.TEXT, '2026-12-27')
+        for day in ('2026-12-28', '2026-12-28', '2026-12-29', '2026-12-29'):
+            s, _, report = self.step(s, None, day)
+            self.assertEqual(report, [])
+        self.assertIn('3 days', self.step(s, None, '2026-12-30')[2][0][2])
+
     def test_a_new_menu_on_the_whole_site_is_not_a_change(self):
         urls = [f'https://www.example.ca/rules/{i}' for i in range(8)]
         pages = [{'url': u, 'ids': [f'g{i}'], 'read': '2026-12-26'} for i, u in enumerate(urls)]

@@ -9,7 +9,7 @@ A guide to permanent residence in Canada. It has:
 - points estimates for Express Entry and six provinces, line by line, with what would change them most
 - a step-by-step guide with tick boxes for 85 programs, each with its official page and the day it was read
 - job chances: which provinces have the most open jobs for every 100 people in a job, and which employers were approved to hire foreign workers for it
-- news and draws from 25 official pages, read every morning, for Canada and each province
+- news and draws from 25 official pages, read every day, for Canada and each province
 - help with common problems: the post-graduation work permit, when you may work, the employer letter, paper dates, waiting times, application statuses and scams
 - a plain page for every program and province in `p/`, for search engines, printing and people without JavaScript
 
@@ -23,7 +23,7 @@ What you type stays in your own browser. It is not sent anywhere, and one button
 
 ## News and numbers update by themselves
 
-Every morning GitHub runs `tools/update.py` (`.github/workflows/update.yml`, free for a public repository). It does three things:
+Twice a day GitHub runs `tools/update.py` (`.github/workflows/update.yml`, free for a public repository). It does three things:
 
 1. **News.** It reads 25 official pages of IRCC, Service Canada, ten provinces and territories, and writes the News page.
 2. **Numbers.** It copies Express Entry rounds and scores, provincial draws, spaces left in Alberta and Saskatchewan, intake dates, LMIA city rates and pay lines, and waiting times. Points estimates, program statuses, province facts and dates follow by themselves.
@@ -42,7 +42,7 @@ Then the whole site is tested. If a test fails, nothing is published and GitHub 
 
 In the draft, correct the guide (`js/data-guides.js`) and the rule (`js/check.js`), add an entry to `js/data-log.js`, and commit. `publish` stops if a page changed again since it was read, if a test fails, or if the draft holds a name or folder of your computer.
 
-The robot saves its work in this repository every morning, so run `git pull` before you change anything.
+GitHub can start it hours late, so the times are not exact. The robot saves its work in this repository, so run `git pull` before you change anything.
 
 **To stop it:** open Actions on GitHub, choose "Daily update", then "Disable workflow". The site warns its visitors when the numbers are more than 7 days old.
 
@@ -61,7 +61,7 @@ Download the repository and open `index.html` in a browser. There is nothing to 
 | `js/data-help.js`, `js/help.js` | The words and the rules of the Help pages |
 | `js/data-towns.js` | Alberta’s 31 rural communities and the federal community programs |
 | `js/data-log.js` | Every change to the site that people should know about |
-| `js/data-live.js`, `js/data-news.js`, `js/data-waits.js`, `tools/state/` | Scores, draws, news and waiting times, written every morning by `tools/update.py`. Do not edit by hand |
+| `js/data-live.js`, `js/data-news.js`, `js/data-waits.js`, `tools/state/` | Scores, draws, news and waiting times, written every day by `tools/update.py`. Do not edit by hand |
 | `js/live.js` | Turns those numbers into scores, sentences and dates for the whole site |
 | `tools/sources.py`, `tools/watch.py` | How each official page is read, and how a changed rules page is noticed |
 | `tools/weekly.py` | The weekly reading: old and new sentences side by side, a draft, and publishing it after approval |

@@ -1,10 +1,12 @@
-# Every morning: read the official pages, update the numbers and the news, test the whole site, then publish it.
+# Every day: read the official pages, update the numbers and the news, test the whole site, then publish it.
 # If a test fails, nothing is saved and the site stays as it was. GitHub sends an email about the failed run.
 # To stop it: Actions, "Daily update", the "..." menu, "Disable workflow".
 name: Daily update
 on:
   schedule:
+    # Two times, because GitHub can start a timed job hours late or drop it. A run that finds nothing new saves nothing.
     - cron: '40 10 * * *' # 5:40 a.m. in Toronto in winter, 6:40 a.m. in summer
+    - cron: '20 21 * * *' # 4:20 p.m. in winter, 5:20 p.m. in summer: also catches the draws of the day
   workflow_dispatch: # the "Run workflow" button
   push:
     branches: [main]

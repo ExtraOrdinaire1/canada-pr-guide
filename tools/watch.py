@@ -80,8 +80,7 @@ def compare(pages, state, raw, today):
         u, cur, old = p['url'], now[p['url']], dict(state.get(p['url'], {}))
         host = urlparse(u).netloc
         if not cur or len(cur) < 1:
-            old['odd'] = old.get('odd', 0) + 1                      # no answer today
-            out[u] = old
+            out[u] = old = odd(old, today)                          # no answer today
             if old['odd'] >= 3:
                 report.append((u, p['ids'], f"has not answered for {old['odd']} days in a row", []))
             if old.get('changed'):
@@ -97,8 +96,8 @@ def compare(pages, state, raw, today):
         if not new and not gone:
             out[u] = {k: old[k] for k in ('base', 'since')}         # unchanged, or changed back
             continue
-        if same < .3 and old.get('odd', 0) < 2 and len(base) > 1:
-            out[u] = {**old, 'odd': old.get('odd', 0) + 1}          # looks like another page: often a short outage, so wait 2 days
+        if same < .3 and (old.get('odd', 0) < 2 or old.get('on') == today) and len(base) > 1:
+            out[u] = odd(old, today)                                # looks like another page: often a short outage, so wait 2 days
             if old.get('changed'):
                 flag(flags, p, old['changed'])
             continue
@@ -106,6 +105,11 @@ def compare(pages, state, raw, today):
         flag(flags, p, out[u]['changed'])
         report.append((u, p['ids'], f"changed, first seen on {out[u]['changed']}: {len(new)} new and {len(gone)} removed sentences", [cur[h] for h in new][:6]))
     return out, flags, report
+
+
+def odd(old, today):
+    """One more day without a usable page. Several runs on one day count once."""
+    return old if old.get('on') == today else {**old, 'odd': old.get('odd', 0) + 1, 'on': today}
 
 
 def flag(flags, p, day):

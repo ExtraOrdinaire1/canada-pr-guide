@@ -2,10 +2,10 @@
 
 Made from `js/data-log.js` by `tools/build_pages.mjs`. “Scores” marks changes that can alter a result.
 
-## 2026-12-27: News every morning, and numbers that update by themselves (scores)
+## 2026-12-27: News every day, and numbers that update by themselves (scores)
 
 - New page: news and draws from 25 official pages, for Canada and each province.
-- Express Entry scores, provincial draws, spaces left in Alberta and Saskatchewan, intake dates, waiting times and LMIA city rates now come straight from the official pages, every morning.
+- Express Entry scores, provincial draws, spaces left in Alberta and Saskatchewan, intake dates, waiting times and LMIA city rates now come straight from the official pages, every day.
 - About 160 official rules pages are compared with the day we read them. If one changes, every guide, score or answer that relies on it shows a warning until the change has been read and a person has approved the correction.
 - New: how some workers in Quebec can get up to 12 more months, how Manitoba renews its support letters, and taking a course while you work.
 - New in the list of ways to get PR: the pilot for French-speaking students, which opens for PR in winter 2027, and the Hong Kong pathways, closed since 31 August 2026.

@@ -99,6 +99,18 @@ def start():
     return subprocess.run([sys.executable, str(DRAFT / 'tools' / 'weekly.py'), 'list'], cwd=DRAFT).returncode
 
 
+def links():
+    """How the last link check on GitHub ended. Its result is public, so this needs no sign-in."""
+    repo = re.search(r"repo: 'https://github\.com/([^']+)'", (ROOT / 'js' / 'site.js').read_text(encoding='utf-8'))
+    if U.SAVED or not repo:
+        return []
+    try:
+        r = json.loads(subprocess.run(['curl', '-sS', '-m', '15', f'https://api.github.com/repos/{repo[1]}/actions/workflows/links.yml/runs?status=completed&per_page=1'], capture_output=True).stdout)['workflow_runs'][0]
+    except (ValueError, KeyError, IndexError):
+        return []
+    return [f'The link check on GitHub failed on {S.human(r["created_at"][:10])}. "node tools/check_sources.mjs --links" names the dead link. Find its new address on the official site and put it in the draft.'] if r['conclusion'] == 'failure' else []
+
+
 def listing():
     """What has to be read. Runs in the draft folder, so that it knows the newest version of the site."""
     today, news, w = U.day(), U.load(U.NEWS, {}), week()
@@ -141,7 +153,8 @@ def listing():
     more = [f'Ontario held a round on {S.human(ontario)}. The words in js/check.js still describe {S.human(words[1])} (KNOWN in js/live.js).'] if words and ontario > words[1] else []
     more += [f'{s["name"]} has not answered since {s["bad"]}: {s["u"]}' for s in news['sources'].values() if s.get('bad') and s['bad'] <= S.back(today, 3)]
     more += [f'This rules page did not answer: {p["url"]} ({", ".join(p["ids"])})' for p in silent]
-    more += [x for x in subprocess.run(['node', str(HERE / 'check_sources.mjs')], capture_output=True, text=True, encoding='utf-8').stdout.splitlines() if x and 'the official page changed' not in x and not re.match(r'\d+ problems|Note: 10 guides are not confirmed', x)]
+    more += links()
+    more += [x for x in subprocess.run(['node', str(HERE / 'check_sources.mjs')], capture_output=True, text=True, encoding='utf-8').stdout.splitlines() if x and 'the official page changed' not in x and not re.match(r'\d+ problems|Known:', x)]
     print('\n'.join(f'  - {x}' for x in more) or '  Nothing.')
     keep({'date': today, 'news': w['news'], 'open': listed, 'read': {u: m for u, m in w['read'].items() if listed.get(u, {}).get('mark') == m}})
     if not changed and not fresh and not more:

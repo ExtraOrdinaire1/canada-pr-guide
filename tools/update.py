@@ -4,7 +4,7 @@
     python tools/update.py --dry           show what would change, write nothing
     python tools/update.py --read <address>  a person has read this changed page: remove its warnings. The name of a guide works too, like mb-over
 
-Needs Python 3.9+ and Node.js 18+, no packages. GitHub runs it every morning (.github/workflows/update.yml).
+Needs Python 3.9+ and Node.js 18+, no packages. GitHub runs it every day (.github/workflows/update.yml).
 
 What it changes by itself   js/data-live.js   scores, draws, spaces, LMIA rates and times
                             js/data-waits.js  IRCC waiting times

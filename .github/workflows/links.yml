@@ -2,8 +2,11 @@
 name: Nightly links
 on:
   schedule:
-    - cron: '23 7 * * *'
+    - cron: '23 7 * * *' # GitHub can start this hours late
   workflow_dispatch:
+  push: # check at once when the list of links is corrected
+    branches: [main]
+    paths: [js/data-towns.js, tools/check_sources.mjs, .github/workflows/links.yml]
 permissions:
   contents: read
 jobs:
