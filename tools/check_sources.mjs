@@ -7,7 +7,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), need = createRequire(import.meta.url), js = n => need(join(ROOT, 'js', n + '.js'));
-const RULES = js('data-rules'), GUIDES = js('data-guides'), LEARN = js('data-learn'), WAITS = js('data-waits'), HIRING = js('data-hiring'), CHECK = js('check');
+const RULES = js('data-rules'), GUIDES = js('data-guides'), LEARN = js('data-learn'), WAITS = js('data-waits'), HIRING = js('data-hiring'), CHECK = js('check'), NEWS = js('data-news');
 const now = Date.now(), days = d => Math.floor((now - Date.parse(d)) / 864e5), warn = [], bad = [], CI = !!process.env.GITHUB_ACTIONS;
 
 if (days(RULES.read) > 90) warn.push(`The rules were last read ${days(RULES.read)} days ago, on ${RULES.checked}.`);
@@ -18,7 +18,10 @@ for (const g of GUIDES.list) {
 }
 const open = GUIDES.list.filter(g => RULES.prov[g.prov] && RULES.prov[g.prov].src !== 'official').length; if (open) warn.push(`${open} guides are not confirmed on an official site (Prince Edward Island and Yukon).`);
 for (const b of CHECK.BOOK) if (!/^https:/.test(b.src)) bad.push(`Program ${b.id} has no source.`);
-for (const [d, t] of RULES.dates) if (days(d + ' UTC') > 0) warn.push(`A date under “coming up” has passed: ${d}, ${t}.`);
+if (!RULES.ahead(new Date().toISOString().slice(0, 10)).length) warn.push('No date is left under “Dates coming up”.');
+if (days(NEWS.run) > 3) warn.push(`The daily update last ran on ${NEWS.run}. Look at “Daily update” under Actions on GitHub.`);
+for (const [id, [d, u]] of Object.entries(NEWS.changed)) warn.push(`${id}: the official page changed on ${d}. Read ${u}, correct the guide, then run python tools/update.py --read ${id}`);
+for (const s of Object.values(NEWS.sources)) if (s.bad && days(s.bad) > 6) warn.push(`${s.name} has not been readable since ${s.bad}: ${s.u}`);
 if (Date.parse(LEARN.lowWage.until) < now) warn.push(`The LMIA city rates ended on ${LEARN.lowWage.until}.`);
 if (days(WAITS.updated + ' UTC') > 45) warn.push(`IRCC waiting times are from ${WAITS.updated}. Run python tools/build_help.py.`);
 if (HIRING.read && days(HIRING.read + ' UTC') > 120) warn.push(`Job numbers were read on ${HIRING.read}. Run python tools/build_hiring.py.`);

@@ -1,4 +1,5 @@
 // Scores, rankings, data and costs. Run every test with: node --test tests/*.test.js
+process.env.LIVE_FILE = require('node:path').join(__dirname, 'live-frozen.js'); // draws and scores of 27 December 2026, so that a new round never changes a test
 const { test } = require('node:test');
 const eq = require('node:assert/strict').equal, ok = require('node:assert/strict').ok;
 const C = require('../js/calc.js'), R = require('../js/data-rules.js'), { IRCC } = require('../js/data-ircc.js'), G = require('../js/data-guides.js'), N = require('../js/data-noc.js'), H = require('../js/data-learn.js');
@@ -53,13 +54,13 @@ test('Ranking is stable and complete', () => {
 });
 test('Data tables are complete', () => {
   for (const [k, p] of Object.entries(R.prov)) { ok((k === 'NU' ? p.streams : G.of(k)).length && p.steps.length && p.links.length, k); eq(IRCC.prov[k].pnp.length, 12); }
-  eq(R.rounds2026.length, 73); eq(R.rounds2026.at(-1).n, 389); R.rounds2026.forEach((r, i) => { eq(r.n, 461 - i); ok(r.c > 100 && r.i > 0); });
+  const y26 = R.rounds.filter(r => r.d >= '2026'); eq(y26.length, 73); eq(y26.at(-1).no, 389); y26.forEach((r, i) => { eq(r.no, 461 - i); ok(r.c > 100 && r.i > 0); });
   const all = R.high.flat(); eq(new Set(all).size, all.length); [...all, ...R.cats.flatMap(c => c.codes)].forEach(c => ok(N.some(n => n.code === c), 'not a real NOC: ' + c));
   for (const [k, l] of Object.entries(C.JOBS)) l.forEach(c => ok(N.some(n => n.code === c), k + ' ' + c));
   eq(N.length, 516);
   R.paths.forEach(p => { eq(p.length, 7); ok(p[6].startsWith('https://')); });
-  const cec = R.rounds2026.filter(r => r.t === 'CEC'); eq(cec.length, 19); eq(cec.reduce((a, r) => a + r.i, 0), 63750);
-  const fr = R.rounds2026.filter(r => r.t === 'French'); eq(fr.length, 14); eq(fr.reduce((a, r) => a + r.i, 0), 69500);
+  const cec = y26.filter(r => r.t === 'CEC'); eq(cec.length, 19); eq(cec.reduce((a, r) => a + r.i, 0), 63750);
+  const fr = y26.filter(r => r.t === 'French'); eq(fr.length, 14); eq(fr.reduce((a, r) => a + r.i, 0), 69500);
 });
 test('Every guide is complete', () => {
   const ids = G.list.map(g => g.id); eq(new Set(ids).size, ids.length);
@@ -75,7 +76,7 @@ test('Job lists agree with the guides', () => {
   const t = (k, id) => C.JOBS[k].forEach(c => ok(G.get(id).teer.includes(+c[1]), id + ' ' + c));
   t('skHealth', 'sk-health'); t('skFarm', 'sk-farm'); t('skTech', 'sk-tech'); t('nsBuild', 'ns-build'); t('abTour', 'ab-tour'); t('abHealth', 'ab-health');
   eq(C.JOBS.nsBuild.length, 22); eq(C.JOBS.bcBuild.length, 9); eq(C.JOBS.bcCare.length + C.JOBS.bcVet.length + 1 + 2, 36); // the province counts 36 care jobs
-  eq(R.rounds2026.filter(r => r.t === 'PNP').length, 23);
+  eq(R.rounds.filter(r => r.t === 'PNP').length, 23);
 });
 test('Costs add up', () => {
   const c = H.cost(G.get('nb-exp'), { a: 1, k: 0, eca: false }); eq(c.low, 250 + 1590 + 85 + 290 + 200); eq(c.high, 250 + 1590 + 85 + 361 + 450);

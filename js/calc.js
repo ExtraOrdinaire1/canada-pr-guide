@@ -2,6 +2,7 @@
 const CALC = (() => {
   const R = typeof RULES !== 'undefined' ? RULES : require('./data-rules.js');
   const D = typeof IRCC !== 'undefined' ? IRCC : require('./data-ircc.js').IRCC;
+  const NW = typeof NOW !== 'undefined' ? NOW : require('./live.js'); // last scores of each round, read every day by tools/update.py
 
   const pick = (table, v) => { for (const [min, pts] of table) if (v >= min) return pts; return 0; };
   const cap = (v, max) => Math.min(v, max);
@@ -194,9 +195,9 @@ const CALC = (() => {
         location: { core: 0, near: 5, other: 10, north: 15 }[d.area] || 0,
       };
       const health = is.health(d.noc), low = d.teer === 4 || d.teer === 5, french = d.fr >= 7;
-      let cut = low ? 0 : 97, label = low ? 'no general draw for TEER 4–5 yet' : 'general draw, 1 Dec 2026';
-      if (health) { cut = low ? 83 : 89; label = 'health care draw, 1 Dec 2026'; }
-      if (french) { const f = low ? 75 : 92; if (!cut || f < cut) { cut = f; label = 'French-speaking draw, 1 Dec 2026'; } }
+      const on = NW.on; let cut = on.min('general', low), label = cut ? `general draw, ${on.date('general')}` : low ? 'no general draw for TEER 4–5 yet' : 'no general draw yet';
+      if (health && on.min('health', low)) { cut = on.min('health', low); label = `health care draw, ${on.date('health')}`; }
+      if (french) { const f = on.min('french', low); if (f && (!cut || f < cut)) { cut = f; label = `French-speaking draw, ${on.date('french')}`; } }
       return { total: sum(parts), parts, max: 132, cut, label };
     },
     BC(p) {
@@ -208,12 +209,8 @@ const CALC = (() => {
         wage: Math.max(0, Math.min(55, Math.floor(d.wage) - 15)),
         location: !d.area || d.area === 'core' ? 0 : cap((d.area === 'near' ? 5 : 15) + (d.studyProv === 'BC' && d.pub ? 10 : 0), 25),
       };
-      let cut = 123, label = 'Innovate draw, 10 Dec 2026';
-      if (inList('bcCare', d.noc)) { cut = 72; label = 'health care draw, 17 Dec 2026'; }
-      else if (inList('bcVet', d.noc)) { cut = 85; label = 'veterinary draw, 17 Dec 2026'; }
-      else if (is.care(d.noc)) { cut = 87; label = 'childcare draw, 17 Dec 2026'; }
-      else if (inList('bcBuild', d.noc)) { cut = 87; label = 'construction draw, 17 Dec 2026'; }
-      const wageRoute = d.wage >= 47 && d.teer <= 3;
+      const g = inList('bcCare', d.noc) ? 'health' : inList('bcVet', d.noc) ? 'vet' : is.care(d.noc) ? 'care' : inList('bcBuild', d.noc) ? 'build' : 'high', cut = NW.bc.min(g), label = NW.bc.label(g);
+      const wageRoute = NW.bc.wage !== null && d.wage >= NW.bc.wage && d.teer <= 3;
       return { total: sum(parts), parts, max: 200, cut, label, wageRoute };
     },
     AB(p) {
@@ -231,7 +228,7 @@ const CALC = (() => {
         location: here && (d.area === 'other' || d.area === 'north') ? 5 : 0,
         'licensed profession': here && d.cert ? 10 : 0,
       };
-      return { total: sum(parts), parts, max: 100, cut: 55, label: 'Alberta Opportunity draw, 15 Dec 2026' };
+      return { total: sum(parts), parts, max: 100, cut: NW.ab.last('ab-opp').min, label: `Alberta Opportunity draw, ${NW.day(NW.ab.last('ab-opp').d)}` };
     },
     SK(p) {
       const d = derive(p), y = d.skilledYears, old = Math.max(0, Math.min(5, y - 5));
@@ -265,7 +262,7 @@ const CALC = (() => {
         'ties to other provinces': (d.studyProv && d.studyProv !== 'MB' ? -100 : 0) + ((p.at ? Object.entries(p.at).some(([k, m]) => !['MB', 'XX'].includes(k) && m >= 1) : d.live && !['MB', 'XX'].includes(d.live) && d.canMonths >= 1) ? -100 : 0),
       };
       // Which round fits this job. Some rounds took every eligible profile in a job group, so no lowest score exists. https://immigratemanitoba.com/draws/
-      const n = d.noc, [cut, label] = /^[234]/.test(n) ? [0, 'the round of 3 Dec 2026 for this job group published no lowest score'] : /^[89]/.test(n) ? [0, 'the round of 5 Nov 2026 for this job group published no lowest score'] : /^72/.test(n) ? [731, 'trades, 27 Aug 2026'] : d.studyProv === 'MB' ? [816, 'Manitoba graduates, 22 Oct 2026'] : [846, 'all jobs, 22 Oct 2026'];
+      const [cut, label] = NW.mb.cut(d.noc, d.studyProv === 'MB');
       return { total: Math.max(0, sum(parts)), parts, max: 1000, cut, label, tie: adapt > 0 };
     },
     NT(p) {
@@ -285,7 +282,7 @@ const CALC = (() => {
         'studied in the NWT': d.studyProv === 'NT' ? (d.len >= 2 ? 100 : 75) : 0,
         'family in the NWT': d.relative === 'NT' ? 30 : 0,
       };
-      return { total: sum(parts), parts, max: 845, cut: 314, label: 'lowest score, 18 Nov 2026' };
+      return { total: sum(parts), parts, max: 845, cut: NW.nt.min, label: NW.nt.label };
     },
   };
 

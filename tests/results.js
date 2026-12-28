@@ -1,4 +1,5 @@
 // Every score and verdict of the made-up people, as plain data.
+process.env.LIVE_FILE = require('node:path').join(__dirname, 'live-frozen.js'); // draws and scores of 27 December 2026, so that a new round never changes a test
 const K = require('../js/check.js'), C = require('../js/calc.js'), H = require('../js/hiring.js'), { people, today } = require('./people.js');
 const GRIDS = ['ON', 'BC', 'AB', 'SK', 'MB', 'NT'];
 function one(me) {

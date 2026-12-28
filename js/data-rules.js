@@ -5,6 +5,11 @@ const SINP = 'https://www.saskatchewan.ca/residents/moving-to-saskatchewan/live-
 const NLG = 'https://www.gov.nl.ca/immigration/';
 const NBG = 'https://www.gnb.ca/en/topic/family-home-community/immigration/';
 
+const NW = typeof NOW !== 'undefined' ? NOW : require('./live.js'); // draws, scores and spaces, read every day by tools/update.py
+
+// The lowest and highest score of the last round of each job category.
+const SPREAD = (() => { const l = ['Healthcare', 'STEM', 'Trades', 'Education', 'Transport', 'Physicians', 'Senior managers', 'Researchers', 'Military'].map(t => [NW.cut(t), t]).filter(x => x[0]).sort((a, b) => a[0] - b[0]), say = t => t === 'STEM' ? t : t.toLowerCase(), a = l[0], b = l[l.length - 1]; return `Last rounds: from ${a[0]} for ${say(a[1])} to ${b[0]} for ${say(b[1])}`; })();
+
 const RULES = {
   checked: '26 December 2026', read: '2026-12-26',
 
@@ -15,25 +20,25 @@ const RULES = {
     '00010,11100,11101,11102,11109,11200,12201,12203,21101,21110,21112,21200,21201,21203,21234,22214,22232,22233,22310,22313,31121,32102,32103,32120,32121,32122,41300,41400,41403,41405,41409,43201,43203,50012,51101,51102,51111,51112,51120,52112,60020,60031,60040,72010,72013,72014,72020,72021,72102,72105,72201,72302,72320,72321,72401,72403,72404,72500,72602,72603,73311,82010,83100,83120,92010,93102'.split(','),
   ],
 
-  // Category-based selection. "after" marks a cut-off set under the 3 November 2026 scoring.
+  // Category-based selection. round is the name of the group in the list of rounds, which gives its last score and date.
   cats: [
-    { id: 'health', name: 'Healthcare and social services', cut: 475, date: '4 Sep 2026', codes: '31100,31101,31102,31103,31110,31111,31112,31120,31121,31200,31201,31202,31203,31209,31300,31301,31302,31303,32101,32102,32103,32104,32109,32111,32120,32121,32122,32123,32124,32129,32201,33101,33102,33103,41300,41301,42201'.split(',') },
-    { id: 'stem', name: 'Science, technology, engineering and math', cut: 547, date: '26 Nov 2026', after: 1, codes: '20011,21220,21300,21301,21310,21321,21331,22300,22301,22310,63100'.split(',') },
-    { id: 'trades', name: 'Trades', cut: 476, date: '1 Oct 2026', codes: '22303,70010,70011,72100,72102,72106,72200,72201,72300,72302,72310,72311,72320,72400,72401,72402,72422,72501,72999,73100,73110,73112,73113,82021,63201'.split(',') },
-    { id: 'edu', name: 'Education', cut: 462, date: '17 Sep 2025', codes: '41220,41221,42202,42203,43100'.split(',') },
-    { id: 'transport', name: 'Transport', cut: 477, date: '28 Oct 2026', codes: '72404,72600,22313,72410'.split(',') },
-    { id: 'doctors', name: 'Physicians with Canadian work experience', cut: 198, date: '3 Sep 2026', cdn: 1, codes: '31100,31101,31102'.split(',') },
-    { id: 'managers', name: 'Senior managers with Canadian work experience', cut: 389, date: '16 Sep 2026', cdn: 1, codes: '00012,00013,00014,00015'.split(',') },
-    { id: 'research', name: 'Researchers with Canadian work experience', cut: 518, date: '17 Dec 2026', after: 1, cdn: 1, codes: ['41200'] },
+    { id: 'health', name: 'Healthcare and social services', round: 'Healthcare', codes: '31100,31101,31102,31103,31110,31111,31112,31120,31121,31200,31201,31202,31203,31209,31300,31301,31302,31303,32101,32102,32103,32104,32109,32111,32120,32121,32122,32123,32124,32129,32201,33101,33102,33103,41300,41301,42201'.split(',') },
+    { id: 'stem', name: 'Science, technology, engineering and math', round: 'STEM', codes: '20011,21220,21300,21301,21310,21321,21331,22300,22301,22310,63100'.split(',') },
+    { id: 'trades', name: 'Trades', round: 'Trades', codes: '22303,70010,70011,72100,72102,72106,72200,72201,72300,72302,72310,72311,72320,72400,72401,72402,72422,72501,72999,73100,73110,73112,73113,82021,63201'.split(',') },
+    { id: 'edu', name: 'Education', round: 'Education', codes: '41220,41221,42202,42203,43100'.split(',') },
+    { id: 'transport', name: 'Transport', round: 'Transport', codes: '72404,72600,22313,72410'.split(',') },
+    { id: 'doctors', name: 'Physicians with Canadian work experience', round: 'Physicians', cdn: 1, codes: '31100,31101,31102'.split(',') },
+    { id: 'managers', name: 'Senior managers with Canadian work experience', round: 'Senior managers', cdn: 1, codes: '00012,00013,00014,00015'.split(',') },
+    { id: 'research', name: 'Researchers with Canadian work experience', round: 'Researchers', cdn: 1, codes: ['41200'] },
   ],
-  cut: { cec: 550, cecDate: '9 Dec 2026', french: 424, frenchDate: '16 Dec 2026', pnp: 688, pnpDate: '7 Dec 2026' },
+  cut: { cec: NW.cut('CEC'), cecDate: NW.cutDay('CEC'), french: NW.cut('French'), frenchDate: NW.cutDay('French'), pnp: NW.cut('PNP'), pnpDate: NW.cutDay('PNP') },
 
   // Rules scores are this guide's own 0-10 reading of the published rules, with the reason beside each.
   prov: {
     PE: {
       name: 'Prince Edward Island', prog: 'PEI Provincial Nominee Program', src: 'mixed',
       verdict: 'The smallest province gives nominations at the highest rate per resident, and puts its own graduates first.',
-      facts: { 'Invitations in 2026': '1,894 over 14 draws', 'Latest draw': '16 Dec 2026, 103 invited', 'Cut-off score': 'Not published', 'Provincial fee': '$300 after invitation' },
+      facts: { 'Invitations in 2026': '1,894 over 14 draws, to 16 December', 'Last draw we read about': '16 Dec 2026, 103 invited', 'Cut-off score': 'Not published', 'Provincial fee': '$300 after invitation' },
       best: ['Graduates of UPEI, Holland College or Collège de l’Île', 'Health care, trades, manufacturing and childcare workers already employed on the Island', 'TEER 4–5 workers with 6 months at the same PEI employer'],
       watch: ['Sales and service jobs are given low priority', 'You need a PEI job before you can be chosen', 'An expression of interest lasts only 6 months, so renew it'],
       steps: ['Get a full-time job with a PEI employer, in a priority sector if you can.', 'Submit a free expression of interest online.', 'Wait for a monthly draw. PEI ran 14 draws in 2026.', 'After an invitation, pay $300 and apply with your employer’s documents.', 'With the nomination, apply to IRCC for permanent residence.'],
@@ -45,7 +50,7 @@ const RULES = {
     NB: {
       name: 'New Brunswick', prog: 'NB Provincial Nominee Program', src: 'official',
       verdict: 'The friendliest rules for a graduate who moves from another province: 6 months in one job, CLB 4 and a high school diploma.',
-      facts: { '2026 allocation': 'Not published by the province', 'Latest draws': '18 Dec 2026: 196 Skilled Worker, 308 Express Entry', 'Cut-off score': 'Not published', 'Provincial fee': '$250' },
+      facts: { '2026 allocation': 'Not published by the province', 'Cut-off score': 'Not published', 'Provincial fee': '$250' },
       best: ['Graduates of other provinces who are ready to move and work', 'Workers with modest English (CLB 4)', 'French speakers, through the Strategic Initiative'],
       watch: ['Since 3 February 2026 the province invites nobody working for a hotel or restaurant, and nobody in 12 listed jobs such as cashier, retail salesperson, butcher or shipper', 'New employers cannot join the Atlantic program for the rest of 2026', 'TEER 5 jobs are not accepted under the Atlantic program'],
       steps: ['Move to New Brunswick and work full-time for one employer outside food, hotels and retail.', 'After 6 months in the job and in the province, submit a free expression of interest.', 'Wait for the regular selection round.', 'After an invitation, pay $250 and send your nomination application.', 'With the nomination, apply to IRCC for permanent residence.'],
@@ -57,10 +62,10 @@ const RULES = {
     SK: {
       name: 'Saskatchewan', prog: 'Saskatchewan Immigrant Nominee Program (SINP)', src: 'official',
       verdict: 'The clearest calendar in the country. Its 2027 spaces are already published and it processes files in about 2 weeks.',
-      facts: { '2027 allocation': '5,500 (4,761 at the start of 2026)', 'Pass mark': '60 of 110 points', 'Provincial fee': '$500', 'Processing': '2 weeks in Jul–Sep 2026' },
+      facts: { 'Pass mark': '60 of 110 points', 'Provincial fee': '$500' },
       best: ['Saskatchewan graduates: 750 spaces were reserved for them in 2026', 'Health care, agriculture and tech workers', 'Skilled workers with a permanent job offer'],
       watch: ['Food, hotel, trucking and retail employers share 25% of the spaces. They apply only in set intakes, for workers with 6 months or less left on their permit', 'PGWP holders who studied elsewhere cannot use the Saskatchewan Experience streams', 'The two streams without a job offer have no draws scheduled', 'The employer must first get an approved position assessment'],
-      steps: ['Score yourself. You need 60 of 110 points for the skilled worker streams.', 'Find an employer who will ask for a position assessment, and check that your job is not on the restricted list.', 'For food, hotel, trucking or retail jobs, be ready for the intake on 12–13 January 2027.', 'Create an account, pay $500 and apply online.', 'With the nomination, apply to IRCC for permanent residence.'],
+      steps: ['Score yourself. You need 60 of 110 points for the skilled worker streams.', 'Find an employer who will ask for a position assessment, and check that your job is not on the restricted list.', `For food, hotel, trucking or retail jobs, your employer can apply only in a set window. ${NW.sk.say(NW.checked)}.`, 'Create an account, pay $500 and apply online.', 'With the nomination, apply to IRCC for permanent residence.'],
       own: 'Work 780 hours (about 6 months) in your field, then use the Students stream with a permanent TEER 0–3 or trade offer. In 2026, 750 spaces were set aside for Saskatchewan graduates in priority sectors.',
       other: 'A PGWP earned elsewhere closes the Students and Existing Work Permit streams. Use Employment Offer (TEER 0–3 job, 1 year of experience with 6 months of it at that employer, 60 points), or the Health, Agriculture or Tech pathway.',
       rules: { in: [8, '780 hours of work, with spaces reserved for local graduates'], out: [5, 'Barred from two streams, but four job-offer routes stay open'], semi: [4, 'Farm, health and trade jobs only. Food and retail are capped'], nojob: [4, 'Two streams need no offer, but the province says no draws are scheduled'] },
@@ -69,9 +74,9 @@ const RULES = {
     MB: {
       name: 'Manitoba', prog: 'Manitoba Provincial Nominee Program (MPNP)', src: 'official',
       verdict: 'A large program for its size that rewards people who already work there. Ongoing Manitoba work is worth 500 of 1,000 points.',
-      facts: { '2026 allocation': '8,000 (reported)', 'Latest draws': '17 Dec: 424 invited. 3 Dec: 1,229', 'Latest cut-offs': 'Manitoba graduates 816, all jobs 846 (of 1,000, 22 Oct)', 'Provincial fee': '$500' },
+      facts: { '2026 allocation': '8,000 (reported)', 'Provincial fee': '$500' },
       best: ['Manitoba graduates: one July 2026 draw invited 1,874 of them', 'Workers with a long-term offer from their Manitoba employer, in health, science, education, farming, manufacturing or trades', 'People Manitoba recruits itself, in Canada or abroad'],
-      watch: ['If you live and work in another province on a permit, you cannot apply to any Manitoba stream', 'Study in another province costs 100 points, and so does work in another province', 'Graduates of other provinces need a full year with the employer, not 6 months', 'From August to December 2026, people outside Manitoba were invited only if the province had recruited them itself'],
+      watch: ['If you live and work in another province on a permit, you cannot apply to any Manitoba stream', 'Study in another province costs 100 points, and so does work in another province', 'Graduates of other provinces need a full year with the employer, not 6 months', `Skilled Worker Overseas, for people outside Manitoba: ${NW.mb.outside()[1].replace(/^./, c => c.toLowerCase()).replace(/\.$/, '')}`],
       steps: ['Get a full-time Manitoba job, or confirm that a close relative there can support you.', 'Work 6 months with the same employer, or 12 if you studied in another province.', 'Submit a free expression of interest and check your points.', 'After a Letter of Advice to Apply, pay $500 and apply.', 'With the nomination, apply to IRCC for permanent residence.'],
       own: 'You have two doors: Career Employment (offer in an in-demand job, CLB 7) or Skilled Worker in Manitoba after 6 months of work. A 2-year Manitoba program also earns 100 connection points.',
       other: 'Open, but slower. You must move there first. Then you need 12 months in a row with one Manitoba employer and a long-term offer, and you lose 100 points for having studied elsewhere.',
@@ -81,7 +86,7 @@ const RULES = {
     NL: {
       name: 'Newfoundland and Labrador', prog: 'NL Provincial Nominee Program', src: 'official',
       verdict: 'The fastest-growing program of 2026, and a job offer in almost any TEER level can qualify.',
-      facts: { 'Invitations in 2026': '3,625 (3,043 PNP and 582 Atlantic)', 'Latest draw': '15 Dec 2026, 17 invited', 'Cut-off score': 'Not published', 'Extra spaces': '1,000 added in August 2026' },
+      facts: { 'Cut-off score': 'Not published', 'Extra spaces': '1,000 added in August 2026' },
       best: ['Memorial University and College of the North Atlantic graduates', 'Health care workers and people in rural jobs', 'TEER 4–5 workers with a one-year job offer'],
       watch: ['The Skilled Worker stream does not accept PGWP holders, who must use International Graduate', 'You have only 30 days to apply after an invitation', 'Selection follows priorities, not a published score'],
       steps: ['Get a full-time offer of at least 1 year from an NL employer.', 'Submit an expression of interest, which stays active for 12 months.', 'Wait for an invitation. Batches went out through 15 December in 2026.', 'Apply within 30 days.', 'With the nomination, apply to IRCC for permanent residence.'],
@@ -92,10 +97,10 @@ const RULES = {
     },
     AB: {
       name: 'Alberta', prog: 'Alberta Advantage Immigration Program (AAIP)', src: 'official',
-      verdict: 'Open to Alberta graduates and TEER 4–5 workers, but crowded: 18,701 people were waiting for 3,497 main-stream spaces in December 2026. A PGWP from another province shuts you out of that stream.',
-      facts: { '2026 allocation': '6,603, all used', 'Latest cut-offs': 'Opportunity 55, Rural 52, Express Entry 58 (of 100)', 'Expressions waiting': '29,284', 'Provincial fees': '$135 to register, $1,500 to apply' },
+      verdict: `Open to Alberta graduates and TEER 4–5 workers, but crowded: on ${NW.long(NW.ab.up)}, ${NW.n0(NW.ab.pool('ab-opp'))} people were waiting in a stream with ${NW.n0(NW.ab.spaces('ab-opp').total)} spaces for all of ${NW.ab.year}. A PGWP from another province shuts you out of that stream.`,
+      facts: { 'Provincial fees': '$135 to register, $1,500 to apply' },
       best: ['Graduates of Alberta public institutions, after 6 months of work', 'Workers in TEER 4–5 jobs with 12 months in Alberta', 'Health care, tech, construction, farming and aviation workers'],
-      watch: ['No 2026 spaces are left. New ones should appear in early 2027', 'Alberta Opportunity accepts a PGWP only from an Alberta public institution', 'Each rural community sets its own rules. In December 2026, 16 of the 31 were not taking applications', 'Jobs in Calgary and Edmonton earn no location points'],
+      watch: [...(NW.ab.full('all') ? [`No ${NW.ab.year} spaces are left. New ones should appear in early ${NW.ab.year + 1}`] : []), 'Alberta Opportunity accepts a PGWP only from an Alberta public institution', 'Each rural community sets its own rules. In December 2026, 16 of the 31 were not taking applications', 'Jobs in Calgary and Edmonton earn no location points'],
       steps: ['Find a full-time permanent Alberta job. Outside Calgary and Edmonton earns 5 more points.', 'Reach the work time for your stream: 6 months for Alberta graduates, 12 for others.', 'Pay $135 and submit a Worker Expression of Interest.', 'If your score meets the draw, pay $1,500 and apply.', 'With the nomination, apply to IRCC for permanent residence.'],
       own: 'After 6 months in a job related to your studies, use Alberta Opportunity. An Alberta credential also earns 10 points against 6 for one from elsewhere.',
       other: 'Alberta Opportunity is not open to you on a PGWP from another province. Rural Renewal counts work from other provinces, but a community must endorse you first. Most were closed in December 2026, and several want you to live and work there already. If you live outside Alberta it takes TEER 0–3 jobs only. The other routes are Alberta Express Entry in a priority sector and the health pathway.',
@@ -105,7 +110,7 @@ const RULES = {
     NS: {
       name: 'Nova Scotia', prog: 'Nova Scotia Nominee Program (NSNP)', src: 'official',
       verdict: 'Busy in 2026, with over 8,000 people selected, but choosing by occupation. Health care and skilled trades come first.',
-      facts: { 'Selected Jan–Nov 2026': '8,286 (PNP and Atlantic)', 'Cut-off score': 'Not published', '2026 allocation': 'Not published by the province', 'Provincial fee': '$1,000. None for the Atlantic program' },
+      facts: { 'Cut-off score': 'Not published', '2026 allocation': 'Not published by the province', 'Provincial fee': '$1,000. None for the Atlantic program' },
       best: ['Health care and skilled trades workers', 'People with a year of experience and a permanent job outside Halifax', 'Graduates in four health and childcare jobs'],
       watch: ['The Graduate stream is open to only four occupations', 'Food and hotel employers have been paused since April 2024', 'Nova Scotia Express Entry counts PGWP work only if you studied in the province'],
       steps: ['Get a permanent full-time offer, ideally in health care or a trade.', 'Submit a free expression of interest.', 'Selection happens monthly by priority, not by score.', 'If selected, pay $1,000 within 7 days and complete your application.', 'With the nomination, apply to IRCC for permanent residence.'],
@@ -117,7 +122,7 @@ const RULES = {
     YT: {
       name: 'Yukon', prog: 'Yukon Nominee Program', src: 'third',
       verdict: 'High odds per resident, but tiny. Employers apply for you in two short windows a year.',
-      facts: { '2026 allocation': '282', '2026 windows': '19–30 Jan and 6–17 Jul', '2027 windows': 'Not announced', 'Employer fee': '$230 to IRCC' },
+      facts: { '2026 allocation': '282', '2026 windows': '19–30 Jan and 6–17 Jul', '2027 windows': 'Not announced by 26 December 2026', 'Employer fee': '$230 to IRCC' },
       best: ['People who have lived and worked in Yukon for a year', 'Yukon University graduates', 'Regulated health workers and rural employers'],
       watch: ['Your employer, not you, submits the expression of interest', 'Miss a window and you wait about 6 months', 'The territory is reviewing its immigration processes'],
       steps: ['Find a full-time job with a Yukon employer.', 'Ask the employer to watch for the 2027 intake dates.', 'The employer submits an expression of interest during the window.', 'If chosen, the employer sends the nomination application with your documents.', 'With the nomination, apply to IRCC for permanent residence.'],
@@ -129,10 +134,10 @@ const RULES = {
     NT: {
       name: 'Northwest Territories', prog: 'NWT Nominee Program', src: 'official',
       verdict: 'Published draw dates and generous odds for the few who apply. In November, 50 of 137 profiles were invited.',
-      facts: { '2026 allocation': '350, raised twice', 'Latest cut-off': '314 (18 Nov)', 'Next draw': '20 Jan 2027, profiles due 18 Jan', 'Fees': 'Not stated' },
+      facts: { '2026 allocation': '350, raised twice', 'Fees': 'Not stated' },
       best: ['Workers with 12 months at one NWT employer', 'People working in small communities', 'Bilingual workers, through the first-come Francophone stream'],
       watch: ['A permanent full-time NWT job is required', 'Only one active expression of interest per person', 'Entry-level workers need 12 months in the same position'],
-      steps: ['Get a permanent full-time NWT job.', 'Your employer registers in the online portal.', 'Submit your profile before 18 January 2027 for the 20 January draw.', 'If invited, send the full application.', 'With the nomination, apply to IRCC for permanent residence.'],
+      steps: ['Get a permanent full-time NWT job.', 'Your employer registers in the online portal.', NW.nt.next ? `Submit your profile by ${NW.long(NW.nt.next.by)} for the draw on ${NW.long(NW.nt.next.draw)}.` : 'Submit your profile, and look at the program’s page for the date of the next draw.', 'If invited, send the full application.', 'With the nomination, apply to IRCC for permanent residence.'],
       own: 'Finishing a post-secondary program in the NWT earns adaptability points in the ranking. There is no separate graduate stream.',
       other: 'Same rules as everyone: a permanent NWT job and 1 year of experience. No penalty for studying elsewhere.',
       rules: { in: [6, 'Ranking points for NWT study, but no graduate stream'], out: [6, 'Same rules as local workers, with no penalty'], semi: [6, 'TEER 4–5 after 12 months in the position'], nojob: [1, 'Worker routes need a permanent NWT job'] },
@@ -141,7 +146,7 @@ const RULES = {
     BC: {
       name: 'British Columbia', prog: 'BC Provincial Nominee Program', src: 'official',
       verdict: 'Built for high earners, health care, childcare and construction. The province says it will not launch new student streams.',
-      facts: { '2026 allocation': '6,254', 'Latest cut-offs': 'Innovate 123, Childcare 87, Construction 87, Health 72 (of 200)', 'Wage route': '$47 an hour and $92,000 a year (10 Dec)', 'Provincial fee': '$1,750' },
+      facts: { '2026 allocation': '6,254', 'Provincial fee': '$1,750' },
       best: ['Health authority staff, who skip the points and the draw', 'Early childhood educators and construction trades', 'High earners in TEER 0–3 jobs'],
       watch: ['The Entry Level and Semi-Skilled stream is closed', 'You need 2 years of experience and an open-ended job offer', 'Bookkeepers, HR officers, administrative staff and retail or food supervisors are never accepted', '7,041 people were waiting in the pool on 1 December'],
       steps: ['Get an open-ended full-time offer in a TEER 0–3 job, ideally in care, construction or high-wage work.', 'Build 2 years of experience.', 'Register for free and check your score out of 200.', 'If invited, pay $1,750 and apply within 30 days.', 'With the nomination, apply to IRCC for permanent residence.'],
@@ -153,7 +158,7 @@ const RULES = {
     ON: {
       name: 'Ontario', prog: 'Ontario Immigrant Nominee Program (OINP)', src: 'official',
       verdict: 'The most spaces and by far the most competition. Eight old streams closed in June 2026 and one points-based stream replaced them.',
-      facts: { '2026 allocation': '14,119, all used by 22 December', 'Latest cut-offs': 'General 97, health care 89, French 92 (of 132)', 'Latest draw': '1 Dec 2026, 2,972 invited', 'Provincial fee': '$1,500, or $2,000 in the GTA' },
+      facts: { '2026 allocation': '14,119, all used by 22 December', 'Provincial fee': '$1,500, or $2,000 in the GTA' },
       best: ['Recent Ontario graduates earning a good wage in a TEER 0–3 job', 'Health care workers', 'People with over a year at the same employer, outside Toronto'],
       watch: ['Master’s, PhD and Human Capital streams closed in June 2026, so there is no route without a job except for physicians', 'Everyone invited on 1 December had at least 13 months in the job', 'You have only 17 days to apply after an invitation'],
       steps: ['Get a full-time offer from an employer with 3 years in business and enough revenue and staff.', 'Work 3 months in the job as a recent Ontario graduate, or 6 months otherwise. 2 years in the same occupation, or a licence the law requires, also counts.', 'Your employer registers the job. You then submit an expression of interest within 30 days.', 'If invited, apply and pay within 17 days. Your employer has 14 days.', 'With the nomination, apply to IRCC for permanent residence.'],
@@ -184,42 +189,55 @@ const RULES = {
     },
   },
 
+  // The official page behind each points grid, and the date of the rules in it.
+  grids: {
+    CRS: ['Express Entry (CRS)', 'https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/check-score/crs-criteria.html', 'In force since 3 November 2026'],
+    FSW: ['Federal Skilled Worker', 'https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/who-can-apply/federal-skilled-workers.html', 'Page of 18 November 2026'],
+    ON: ['Ontario', 'https://www.ontario.ca/page/ontario-workforce-priority-stream', 'Page of 18 November 2026'],
+    BC: ['British Columbia', 'https://www.welcomebc.ca/immigrate-to-b-c/skills-immigration', 'Guide in force since 28 May 2026'],
+    AB: ['Alberta', 'https://www.alberta.ca/how-to-apply-to-aaip-worker-streams', 'The page shows no date'],
+    SK: ['Saskatchewan', 'https://www.saskatchewan.ca/residents/moving-to-saskatchewan/live-in-saskatchewan/by-immigrating/saskatchewan-immigrant-nominee-program/browse-sinp-programs/applicants-international-skilled-workers/international-skilled-worker-occupations-in-demand', 'The page shows no date'],
+    MB: ['Manitoba', 'https://immigratemanitoba.com/mpnp/apply/eoi/', 'The page shows no date'],
+    NT: ['Northwest Territories', 'https://www.immigratenwt.ca/expression-interest', 'The page shows no date'],
+  },
+
   // Every permanent residence route, federal and regional.
   paths: [
-    ['Canadian Experience Class', 'open', 'Work', 'People with 1 year of skilled work in Canada', '1,560 hours in TEER 0–3 within 3 years. CLB 7 for TEER 0–1, CLB 5 for TEER 2–3. No job offer, no proof of funds', 'Last cut-off 550 on 9 Dec 2026', CA + 'services/immigrate-canada/express-entry/who-can-apply/canadian-experience-class.html'],
+    ['Canadian Experience Class', 'open', 'Work', 'People with 1 year of skilled work in Canada', '1,560 hours in TEER 0–3 within 3 years. CLB 7 for TEER 0–1, CLB 5 for TEER 2–3. No job offer, no proof of funds', `Last cut-off ${NW.cut('CEC')} on ${NW.cutDay('CEC')}`, CA + 'services/immigrate-canada/express-entry/who-can-apply/canadian-experience-class.html'],
     ['Federal Skilled Worker', 'open', 'Work', 'Skilled workers in Canada or abroad', '1 continuous year in one TEER 0–3 occupation in 10 years, CLB 7, 67 of 100 points, $15,263 for one person', 'Chosen through category rounds', CA + 'services/immigrate-canada/express-entry/who-can-apply/federal-skilled-workers.html'],
-    ['Federal Skilled Trades', 'open', 'Work', 'Qualified tradespeople', '2 years in a trade in 5 years, CLB 5 speaking and listening, CLB 4 reading and writing, and a job offer or certificate', 'Trades round 476 on 1 Oct 2026', CA + 'services/immigrate-canada/express-entry/who-can-apply/federal-skilled-trades.html'],
-    ['Express Entry: French', 'open', 'Work', 'French speakers in the pool', 'NCLC 7 in all four abilities, plus one of the three programs above', 'Last cut-off 424 on 16 Dec 2026', CA + 'services/immigrate-canada/express-entry/rounds-invitations/category-based-selection.html'],
-    ['Express Entry: occupation categories', 'open', 'Work', 'Health, STEM, trades, education, transport, physicians, senior managers, researchers, military recruits', '12 months in one listed occupation in the past 3 years', 'From 198 for physicians to 547 for STEM', CA + 'services/immigrate-canada/express-entry/rounds-invitations/category-based-selection.html'],
-    ['PNP through Express Entry', 'open', 'Province', 'People nominated while in the federal pool', 'Meet a province’s stream and a federal program. A nomination is worth up to 600 points', 'About 7 months at IRCC', CA + 'services/immigrate-canada/provincial-nominees.html'],
-    ['PNP outside Express Entry', 'open', 'Province', 'People who meet only the province’s rules', 'Nomination first, then a paper-free federal application. Open to many TEER 4–5 jobs', 'About 13 months at IRCC', CA + 'services/immigrate-canada/provincial-nominees.html'],
-    ['Atlantic Immigration Program', 'open', 'Province', 'Workers and Atlantic graduates in NB, NS, PE and NL', 'Offer from a designated employer, 1,560 hours of work in 5 years, CLB 5 or CLB 4 for TEER 4, $3,815 for one person', '6,000 spaces in 2027. About 25 months', CA + 'services/immigrate-canada/atlantic-immigration.html'],
-    ['Rural Community Immigration Program', 'soon', 'Province', 'Workers in 14 communities', 'Offer from a designated employer and a community recommendation, 1 year of work in 3, CLB 6, 5 or 4. Local graduates can skip the work rule', 'Opens 1 Jan 2027. 5,500 spaces', CA + 'services/immigrate-canada/rural-franco-pilots/rural-immigration-program.html'],
+    ['Federal Skilled Trades', 'open', 'Work', 'Qualified tradespeople', '2 years in a trade in 5 years, CLB 5 speaking and listening, CLB 4 reading and writing, and a job offer or certificate', `Last trades round ${NW.cut('Trades')} on ${NW.cutDay('Trades')}`, CA + 'services/immigrate-canada/express-entry/who-can-apply/federal-skilled-trades.html'],
+    ['Express Entry: French', 'open', 'Work', 'French speakers in the pool', 'NCLC 7 in all four abilities, plus one of the three programs above', `Last cut-off ${NW.cut('French')} on ${NW.cutDay('French')}`, CA + 'services/immigrate-canada/express-entry/rounds-invitations/category-based-selection.html'],
+    ['Express Entry: occupation categories', 'open', 'Work', 'Health, STEM, trades, education, transport, physicians, senior managers, researchers, military recruits', '12 months in one listed occupation in the past 3 years', SPREAD, CA + 'services/immigrate-canada/express-entry/rounds-invitations/category-based-selection.html'],
+    ['PNP through Express Entry', 'open', 'Province', 'People nominated while in the federal pool', 'Meet a province’s stream and a federal program. A nomination is worth up to 600 points', `About ${NW.ircc.m('pnp-ee')} months at IRCC`, CA + 'services/immigrate-canada/provincial-nominees.html'],
+    ['PNP outside Express Entry', 'open', 'Province', 'People who meet only the province’s rules', 'Nomination first, then a paper-free federal application. Open to many TEER 4–5 jobs', `About ${NW.ircc.m('pnp-base')} months at IRCC`, CA + 'services/immigrate-canada/provincial-nominees.html'],
+    ['Atlantic Immigration Program', 'open', 'Province', 'Workers and Atlantic graduates in NB, NS, PE and NL', 'Offer from a designated employer, 1,560 hours of work in 5 years, CLB 5 or CLB 4 for TEER 4, $3,815 for one person', `6,000 spaces in 2027. About ${NW.ircc.m('aip')} months`, CA + 'services/immigrate-canada/atlantic-immigration.html'],
+    ['Rural Community Immigration Program', NW.since('2027-01-01') ? 'open' : 'soon', 'Province', 'Workers in 14 communities', 'Offer from a designated employer and a community recommendation, 1 year of work in 3, CLB 6, 5 or 4. Local graduates can skip the work rule', `${NW.since('2027-01-01') ? 'Open since' : 'Opens'} 1 Jan 2027. 5,500 spaces`, CA + 'services/immigrate-canada/rural-franco-pilots/rural-immigration-program.html'],
     ['Francophone Community Immigration Pilot', 'open', 'Province', 'French speakers in 6 communities', 'Offer from a designated employer and a community recommendation', 'Open', CA + 'services/immigrate-canada/rural-franco-pilots/franco-immigration.html'],
+    ['Francophone Minority Communities Student Pilot', 'soon', 'Work', 'French-speaking students from 33 countries who already study in this pilot, outside Quebec', 'A study permit issued under the pilot, a finished degree or diploma of 2 years or longer taught mainly in French at a school in the pilot, and valid status. No job offer is asked for. You join the pilot before you come to Canada, when you apply for the study permit', 'PR applications open in winter 2027', CA + 'services/study-canada/study-permit/fmc-student-pilot/path-to-pr.html'],
     ['Quebec Skilled Worker Selection (PSTQ)', 'open', 'Province', 'People who will live in Quebec', 'Invitation through Arrima. French matters most', 'By invitation', 'https://www.quebec.ca/en/immigration/permanent/skilled-workers/skilled-worker-selection-program'],
     ['Physician spaces', 'open', 'Work', 'Medical doctors with an offer or letter of support', '5,000 federal spaces for provinces to nominate doctors. Work permits in 14 days', 'Separate from regular allocations', CA + 'services/immigrate-canada/medical-doctors.html'],
     ['Spouse, partner or child sponsorship', 'open', 'Family', 'Family of a citizen or permanent resident', 'A genuine relationship and an eligible sponsor', '66,000 spaces in 2027', CA + 'services/immigrate-canada/family-sponsorship.html'],
     ['Parents and grandparents', 'limited', 'Family', 'Parents of a citizen or permanent resident', 'Sponsor must be invited and meet an income level', '15,000 spaces in 2027', CA + 'services/immigrate-canada/family-sponsorship.html'],
     ['Protected persons', 'open', 'Humanitarian', 'People granted refugee protection in Canada', 'A positive decision from the Immigration and Refugee Board or a risk assessment', '20,000 spaces in 2027', CA + 'services/immigrate-canada/protected-persons.html'],
     ['2027 extra spaces for workers in Canada', 'info', 'Work', 'Up to 100,000 workers and family already here', 'Not a new program and nothing to apply for. It clears old caregiver, farm and business files, and gives provinces more nominations', '2027 only', CA + 'corporate/immigration-system/measures.html'],
+    ['Hong Kong pathways', 'closed', 'Humanitarian', 'Hong Kong residents with recent Canadian study or work', 'Closed to new applications on 31 August 2026. Files received by then are still processed, and those people can ask for an open work permit until May 2029', 'Closed', CA + 'news/notices/hongkong-permanent-residence-pathways-closing-new-applications.html'],
     ['Home care worker pilots', 'closed', 'Work', 'Caregivers', 'Closed to new applications. Existing files are being processed in 2027', 'Closed', CA + 'services/immigrate-canada/caregivers.html'],
     ['Start-up Visa', 'paused', 'Business', 'Founders', 'Paused by IRCC', 'Paused', CA + 'services/immigrate-canada/start-visa.html'],
     ['Self-employed persons', 'paused', 'Business', 'Artists and athletes', 'Paused by IRCC', 'Paused', CA + 'services/immigrate-canada/self-employed.html'],
     ['Agri-Food Pilot', 'closed', 'Work', 'Farm and meat workers', 'Closed. Look at Saskatchewan’s Agriculture pathway instead', 'Closed', CA + 'services/immigrate-canada/agri-food-pilot.html'],
-    ['Rural Community Immigration Pilot', 'closed', 'Province', 'Workers in 14 communities', 'Ends 1 January 2027. A recommendation dated by 31 December 2026 can still be used until it expires', 'Replaced by the program above', CA + 'services/immigrate-canada/rural-franco-pilots/rural-immigration.html'],
+    ['Rural Community Immigration Pilot', 'closed', 'Province', 'Workers in 14 communities', `${NW.since('2027-01-01') ? 'Ended' : 'Ends'} 1 January 2027. A recommendation dated by 31 December 2026 can still be used until it expires`, 'Replaced by the program above', CA + 'services/immigrate-canada/rural-franco-pilots/rural-immigration.html'],
     ['Quebec Experience Program (PEQ)', 'closed', 'Province', 'Quebec graduates and workers', 'No second intake, as announced on 10 December 2026', 'Closed', 'https://www.cicnews.com/2026/12/quebec-shuts-door-to-peq-immigration-pathway-1283468.html'],
     ['Temporary to permanent resident pathway (2021)', 'closed', 'Work', 'Essential workers and graduates', 'Closed since 2021 and not reopened', 'Closed', CA + 'services/immigrate-canada/tr-pr-pathway.html'],
   ],
 
+  // Dates ahead that a person entered. Dates that the daily script finds are added by RULES.ahead below.
   dates: [
-    ['1 Jan 2027', 'The permanent Rural Community Immigration Program opens in 14 communities'],
-    ['12 Jan 2027', 'Saskatchewan intake: trucking and retail at 9:30 a.m., hotels at 1:30 p.m.'],
-    ['13 Jan 2027', 'Saskatchewan intake: food services at 1:30 p.m.'],
-    ['18 Jan 2027', 'Last day to submit a profile for the Northwest Territories draw on 20 January'],
-    ['31 Mar 2027', 'Provinces must use the extra nominations for workers already in Canada'],
-    ['30 Apr 2027', 'Nova Scotia expressions of interest submitted before 1 May 2026 expire'],
+    ['2027-01-01', 'The permanent Rural Community Immigration Program opens in 14 communities'],
+    ['2027-03-31', 'Provinces must use the extra nominations for workers already in Canada'],
+    ['2027-04-30', 'Nova Scotia expressions of interest submitted before 1 May 2026 expire'],
   ],
   changes: [
+    ['23 Dec 2026', 'Canada extended to 31 December 2027 the measure that gives some workers in Quebec up to 12 more months on their permit.'],
     ['17 Dec 2026', 'Nova Scotia confirmed when old expressions of interest expire.'],
     ['10 Dec 2026', 'Quebec said its graduate and worker program (PEQ) will not reopen.'],
     ['1 Dec 2026', 'Ontario held the first draws under its new Workforce Priority stream.'],
@@ -229,15 +247,7 @@ const RULES = {
     ['23 Apr 2026', 'British Columbia closed its entry-level stream and dropped its planned student streams.'],
   ],
 
-  // 2026 rounds: number|month-day|type|invitations|cut-off
-  rounds2026: '461|12-17|Researchers|500|518,460|12-16|French|3000|424,459|12-14|Military|2|367,458|12-09|CEC|6000|550,457|12-07|PNP|717|688,456|11-26|STEM|600|547,455|11-25|French|6000|401,454|11-23|PNP|1999|673,453|10-28|Transport|150|477,452|10-27|French|5000|407,451|10-26|PNP|792|761,450|10-16|French|5000|435,449|10-15|CEC|2500|519,448|10-13|PNP|752|772,447|10-01|Trades|3500|476,446|09-29|CEC|2000|518,445|09-28|PNP|733|725,444|09-16|Senior managers|250|389,443|09-15|CEC|2000|519,442|09-14|PNP|576|734,441|09-04|Healthcare|3500|475,440|09-03|Physicians|229|198,439|09-01|CEC|2000|521,438|08-31|PNP|562|697,437|08-19|French|5000|382,436|08-18|CEC|1000|523,435|08-17|PNP|442|760,434|08-07|Transport|300|470,433|08-06|French|5000|391,432|08-05|CEC|3000|516,431|08-04|PNP|507|768,430|07-23|Military|4|368,429|07-22|French|5000|399,428|07-21|CEC|2000|516,427|07-20|PNP|511|744,426|07-10|Senior managers|500|392,425|07-09|French|5000|420,424|07-07|CEC|2000|517,423|07-06|PNP|534|708,422|06-25|Healthcare|4000|475,421|06-24|Physicians|271|223,420|06-23|CEC|4000|516,419|06-22|PNP|955|730,418|05-28|French|4500|409,417|05-27|CEC|3000|518,416|05-25|PNP|334|805,415|05-11|PNP|380|798,414|04-29|French|4000|400,413|04-28|CEC|2000|514,412|04-27|PNP|473|795,411|04-15|French|4000|419,410|04-14|CEC|2000|515,409|04-13|PNP|324|786,408|04-02|Trades|3000|477,407|03-31|CEC|2250|509,406|03-30|PNP|356|802,405|03-18|French|4000|393,404|03-17|CEC|4000|507,403|03-16|PNP|362|742,402|03-05|Senior managers|250|429,401|03-04|French|5500|397,400|03-03|CEC|4000|508,399|03-02|PNP|264|710,398|02-20|Healthcare|4000|467,397|02-19|Physicians|391|169,396|02-17|CEC|6000|508,395|02-16|PNP|279|789,394|02-06|French|8500|400,393|02-03|PNP|423|749,392|01-21|CEC|6000|509,391|01-20|PNP|681|746,390|01-07|CEC|8000|511,389|01-05|PNP|574|711'.split(',').map(s => { const [n, d, t, i, c] = s.split('|'); return { n: +n, d, t, i: +i, c: +c }; }),
 
-  // Middle cut-off of each year's rounds, from the official list of all 461 rounds.
-  cutYears: {
-    'All programs': { 2015: 469, 2016: 482, 2017: 439, 2018: 442, 2019: 462, 2020: 472, 2022: 510, 2023: 496, 2024: 535 },
-    'Canadian Experience Class': { 2020: 452, 2021: 401, 2024: 522, 2025: 531, 2026: 516 },
-    'French speakers': { 2023: 470, 2024: 410, 2025: 416, 2026: 401 },
-  },
   levels: [['PNP', 95000], ['Federal high-skilled (Express Entry)', 100000], ['Atlantic Immigration Program', 6000], ['Rural Community Program', 5500], ['Family', 81000]],
 
   sources: [
@@ -266,7 +276,7 @@ const RULES = {
       ['Extra spaces for 2027', CA + 'corporate/immigration-system/measures.html'],
       ['Post-graduation work permit', CA + 'services/study-canada/work/after-graduation/eligibility.html'],
       ['Fee list', 'https://ircc.canada.ca/english/information/fees/fees.asp'],
-      ['Processing times, updated 7 December 2026', CA + 'services/application/check-processing-times.html'],
+      [`Processing times, updated ${NW.ircc.updated}`, CA + 'services/application/check-processing-times.html'],
       ['Medical exams for permanent residence', CA + 'services/application/medical-police/medical-exams/requirements-permanent-residents.html'],
       ['Bridging open work permit', CA + 'services/work-canada/pr-work-permits/bridging.html'],
       ['Atlantic program: work experience', CA + 'services/immigrate-canada/atlantic-immigration/how-to-immigrate/work-experience.html'],
@@ -276,7 +286,7 @@ const RULES = {
       ['IRCC bulletin 699: permits for nominees, extended to 31 December 2027', CA + 'corporate/publications-manuals/operational-bulletins-manuals/bulletins-2026/699.html'],
       ['Service Canada: where low-wage LMIA applications are not processed, to 7 January 2027', 'https://www.canada.ca/en/employment-social-development/services/foreign-workers/refusal.html'],
       ['Service Canada: high-wage and low-wage pay lines, since 17 July 2026', 'https://www.canada.ca/en/employment-social-development/services/foreign-workers/median-wage.html'],
-      ['Service Canada: LMIA processing times, November 2026', 'https://www.canada.ca/en/employment-social-development/services/foreign-workers/labour-market-impact-assessment-processing-times.html'],
+      [`Service Canada: LMIA processing times, ${NW.lmia.month}`, 'https://www.canada.ca/en/employment-social-development/services/foreign-workers/labour-market-impact-assessment-processing-times.html'],
       ['IRCC briefing to Parliament: temporary workers on 31 January 2026', CA + 'corporate/transparency/committees/cimm-mar-23-2026/temporary-foreign-workers.html'],
       ['Sponsoring a spouse or partner', CA + 'services/immigrate-canada/family-sponsorship/spouse-partner-children.html'],
     ]],
@@ -303,4 +313,10 @@ const RULES = {
     ]],
   ],
 };
+// Scores of each group, facts of each province and rounds of the last 12 months come from the daily numbers.
+RULES.cats.forEach(c => { c.cut = NW.cut(c.round); c.date = NW.cutDay(c.round); });
+for (const [k, p] of Object.entries(RULES.prov)) p.facts = { ...NW.facts(k), ...p.facts };
+RULES.rounds = NW.rounds; RULES.cutYears = { 'All programs': NW.years['All programs'], 'Canadian Experience Class': NW.years.CEC, 'French speakers': NW.years.French };
+// What is still ahead on a given day, soonest first. Days that have passed drop out by themselves.
+RULES.ahead = today => [...RULES.dates, ...NW.dates].filter(d => d[0] >= today).sort((a, b) => a[0].localeCompare(b[0])).map(([d, t]) => [NW.day(d), t, d]);
 if (typeof module !== 'undefined') module.exports = RULES;

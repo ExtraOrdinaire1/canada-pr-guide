@@ -1,0 +1,50 @@
+# Every morning: read the official pages, update the numbers and the news, test the whole site, then publish it.
+# If a test fails, nothing is saved and the site stays as it was. GitHub sends an email about the failed run.
+# To stop it: Actions, "Daily update", the "..." menu, "Disable workflow".
+name: Daily update
+on:
+  schedule:
+    - cron: '40 10 * * *' # 5:40 a.m. in Toronto in winter, 6:40 a.m. in summer
+  workflow_dispatch: # the "Run workflow" button
+  push:
+    branches: [main]
+    paths: [tools/update.py, tools/sources.py, tools/watch.py, tools/watch_list.mjs, .github/workflows/update.yml]
+permissions:
+  contents: write # save the new numbers
+  pages: write # ask GitHub to publish them
+concurrency:
+  group: update
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Read the official pages
+        run: python3 tools/update.py
+      - name: Make the plain pages again
+        run: node tools/build_pages.mjs
+      - name: Test everything
+        run: |
+          node --test tests/*.test.js
+          python3 -m unittest discover -s tests -p '*_test.py'
+      - name: Save
+        id: save
+        run: |
+          git add -A js p sitemap.xml robots.txt CHANGELOG.md tools/state
+          if git diff --cached --quiet; then echo 'Nothing new since the last run.'; exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "$(cat tools/state/summary.txt)"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          echo 'new=1' >> "$GITHUB_OUTPUT"
+      # GitHub does not publish commits made by a workflow until it is asked to.
+      - name: Publish
+        if: steps.save.outputs.new
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

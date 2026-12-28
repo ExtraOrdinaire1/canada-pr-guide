@@ -1,4 +1,5 @@
 // Job chances: the ranking, the gaps and the published limits, for every job code. Run every test with: node --test tests/*.test.js
+process.env.LIVE_FILE = require('node:path').join(__dirname, 'live-frozen.js'); // draws and scores of 27 December 2026, so that a new round never changes a test
 const { test } = require('node:test');
 const eq = require('node:assert/strict').equal, ok = require('node:assert/strict').ok;
 const H = require('../js/hiring.js'), RAW = require('../js/data-hiring.js'), N = require('../js/data-noc.js'), L = require('../js/data-learn.js'), R = require('../js/data-rules.js');

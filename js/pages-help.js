@@ -19,7 +19,8 @@ const HELPPAGES = (() => {
   const make = h => {
     const { $, $$, esc, n0, main, P, C, G, ctl, est, privacy, D, dl, dys, mo, listOf, lower, cap1, byName, hitList, nocName, nocOf, copyFrom, save, explain, todayStr, place, provName, ST, ALL, REPO, CK } = h, T = HELPTEXT, st = h.state;
     const src = l => l.length ? `<p class="small">${l.map(([t, u]) => `<a href="${u}">${t}</a>`).join(', ')}</p>` : '', bul = l => l.length ? `<ul>${l.map(t => `<li>${t}</li>`).join('')}</ul>` : '';
-    const head = (t, lead, more) => `<section style="padding-bottom:22px"><div class="wrap"><h1 tabindex="-1">${t}</h1><p class="lead" style="margin-top:14px">${lead}</p>${more || ''}</div></section>`;
+    // id: the name of this page in the daily check of official pages (tools/watch_list.mjs).
+    const head = (t, lead, more, id) => `<section style="padding-bottom:22px"><div class="wrap"><h1 tabindex="-1">${t}</h1><p class="lead" style="margin-top:14px">${lead}</p>${id ? h.warn('help-' + id, 'This page') : ''}${more || ''}</div></section>`;
     const READ = 'Read on IRCC’s pages on 27 December 2026.';
     const tag = s => `<span class="tag ${ST[s][1]}">${ST[s][0]}</span>`;
 
@@ -49,7 +50,7 @@ const HELPPAGES = (() => {
     const loadPrograms = () => need('programs').then(raw => { if (!programs) { programs = HELP.programs(raw); fields = Object.fromEntries(Object.values(programs).filter(p => p.ok).map(p => [p.c, p.ok])); } });
     function pgwp() {
       const a = st().pg, S = HELP.src;
-      main.innerHTML = `${head('Will you get a post-graduation work permit?', 'Answer from your own papers. Each answer is put next to IRCC’s rule, and you see the dates you must not miss.', privacy())}
+      main.innerHTML = `${head('Will you get a post-graduation work permit?', 'Answer from your own papers. Each answer is put next to IRCC’s rule, and you see the dates you must not miss.', privacy(), 'pgwp')}
       <div class="wrap calc" style="padding-bottom:44px"><div id="g-form">${PG.map(([t, ks]) => `<h2 class="fh">${t}</h2><div class="fields">${ks.map(k => field(HELP.PQ, a, k, 'g')).join('')}</div>`).join('')}</div><div id="out" tabindex="-1"></div></div>
       <section><div class="wrap two"><div><h2>What surprises people</h2><ul>
         <li><strong>Your study permit can end early.</strong> It ends 90 days after you finish, even if a later date is printed on it.</li>
@@ -92,7 +93,7 @@ const HELPPAGES = (() => {
     const SAY = { yes: ['Yes', 'open'], limit: ['With limits', 'limited'], no: ['No', 'closed'] };
     function canwork(w) {
       const l = T.work.filter(x => x[0] === w);
-      main.innerHTML = `${head('Can I work right now?', 'Choose who you are, then open the line that fits you.', `<nav class="chips" aria-label="Who are you?" style="margin-top:20px">${Object.entries(T.who).map(([k, t]) => `<a class="chip" href="#canwork-${k}"${k === w ? ' aria-current="true"' : ''}>${t}</a>`).join('')}</nav>`)}
+      main.innerHTML = `${head('Can I work right now?', 'Choose who you are, then open the line that fits you.', `<nav class="chips" aria-label="Who are you?" style="margin-top:20px">${Object.entries(T.who).map(([k, t]) => `<a class="chip" href="#canwork-${k}"${k === w ? ' aria-current="true"' : ''}>${t}</a>`).join('')}</nav>`, 'canwork')}
       <section style="padding-top:0;border:0"><div class="wrap">${l.length ? `${l.map(([, q, v, a, more, show, s]) => `<details class="ckr cw"><summary><span class="nm"><b>${q}</b></span><span class="tag ${SAY[v][1]}">${SAY[v][0]}</span><span class="ln">${a}</span></summary><div class="ckb">${bul(more)}${show.length ? `<h4>What to show an employer</h4>${bul(show)}` : ''}${src(s)}</div></details>`).join('')}<p class="small" style="margin-top:18px">${READ}</p>` : '<div class="say"><p>Choose who you are above. Nothing is chosen for you.</p></div>'}
         <p class="note" style="margin-top:22px"><strong>Did you work without permission?</strong> Stop, and talk to a licensed consultant or lawyer before you apply for anything. It can block a permit or PR, and hiding it makes it worse.</p></div></section>`;
     }
@@ -108,7 +109,7 @@ const HELPPAGES = (() => {
     const NOCSRC = 'https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/find-national-occupation-code.html';
     function letter() {
       const a = st().lt;
-      main.innerHTML = `${head('Check your job code, then make the employer letter', 'IRCC compares your duties with the official ones. Your job title alone is not enough.', `${privacy()}<div class="find"><label for="lt-q">1. Your job title or NOC code</label><input type="text" id="lt-q" autocomplete="off" value="${esc(a.q)}" placeholder="65201 or barista"><div id="lt-hits" aria-live="polite"></div></div><div id="lt-mine"></div>`)}
+      main.innerHTML = `${head('Check your job code, then make the employer letter', 'IRCC compares your duties with the official ones. Your job title alone is not enough.', `${privacy()}<div class="find"><label for="lt-q">1. Your job title or NOC code</label><input type="text" id="lt-q" autocomplete="off" value="${esc(a.q)}" placeholder="65201 or barista"><div id="lt-hits" aria-live="polite"></div></div><div id="lt-mine"></div>`, 'letter')}
       <div id="lt-duty"></div>
       <section><div class="wrap"><h2>3. The letter</h2><p>Fill in what you know. What you leave empty stays in [brackets] for your employer.</p><div class="calc"><div id="lt-form"><div class="fields">${Object.keys(LQ).map(k => field(LQ, a, k, 'lt')).join('')}</div></div>
         <div><pre class="msg" id="lt-text"></pre><div class="btns"><button type="button" class="btn" data-copy="lt-text">Copy the letter</button></div></div></div></div></section>
@@ -143,7 +144,7 @@ const HELPPAGES = (() => {
     // ---------- When papers run out ----------
     function papers() {
       const a = st().pap, Q = { ...Object.fromEntries(Object.entries(HELP.PAPER).map(([k, p]) => [k, { t: 'date', q: p.q }])), plan: { t: 'date', q: 'Day you plan to apply for PR', h: 'Then you also see which papers are too old on that day.' } };
-      main.innerHTML = `${head('When do my papers run out?', 'Enter only the dates you have. An old paper is a common reason for a returned application.', privacy())}
+      main.innerHTML = `${head('When do my papers run out?', 'Enter only the dates you have. An old paper is a common reason for a returned application.', privacy(), 'papers')}
       <section style="padding-top:0;border:0"><div class="wrap"><div id="pp-form" class="fields wide4">${Object.keys(Q).map(k => field(Q, a, k, 'pp')).join('')}</div></div></section><div id="pp-out"></div>
       <section><div class="wrap"><h2>The rule for each paper</h2><table class="stack"><thead><tr><th>Paper</th><th>Rule</th><th>Source</th></tr></thead><tbody>${Object.values(HELP.PAPER).map(p => `<tr><th scope="row">${p.n}</th><td>${p.rule}</td><td><a href="${p.src}">IRCC</a></td></tr>`).join('')}</tbody></table><p class="small" style="margin-top:12px">${READ} A province can have its own limits, so check its guide too.</p></div></section>`;
       const draw = () => {
@@ -167,7 +168,7 @@ const HELPPAGES = (() => {
     function waiting() {
       const a = st().wt, W = HELP.waits(), y = Number(todayStr().slice(0, 4)), opt = (v, t, now) => `<option value="${v}"${String(v) === String(now) ? ' selected' : ''}>${t}</option>`, said = HELP.said;
       const Q = { sent: { t: 'date', q: 'Day you applied' } };
-      main.innerHTML = `${head('How long will it take?', `See how many people are ahead of you. The numbers are IRCC’s own, from ${said(W.updated)}.`, `${privacy()}<nav class="jump" aria-label="On this page"><a href="#waiting-permits">Permits and PR cards</a><a href="#waiting-status">What my status means</a><a href="#waiting-steps">What happens after I apply</a><a href="#waiting-ends">Returned or refused</a></nav>`)}
+      main.innerHTML = `${head('How long will it take?', `See how many people are ahead of you. The numbers are IRCC’s own, from ${said(W.updated)}.`, `${privacy()}<nav class="jump" aria-label="On this page"><a href="#waiting-permits">Permits and PR cards</a><a href="#waiting-status">What my status means</a><a href="#waiting-steps">What happens after I apply</a><a href="#waiting-ends">Returned or refused</a></nav>`, 'waiting')}
       <section style="padding-top:0;border:0"><div class="wrap"><h2>PR and citizenship</h2><div class="fields wide4" id="w-pr"><div class="f"><label for="wt-key">What did you apply for?</label><select id="wt-key" data-wt="key">${opt('', 'Choose', a.key)}${TYPES.map(([g, o]) => `<optgroup label="${g}">${Object.entries(o).map(([k, t]) => opt(k, t, a.key)).join('')}</optgroup>`).join('')}</select></div>
         <div class="f"><label for="wt-month">Month you applied</label><select id="wt-month" data-wt="month">${opt('', 'Choose', a.month)}${MONTHS.map((m, i) => opt(i + 1, m, a.month)).join('')}</select></div><div class="f"><label for="wt-year">Year</label><select id="wt-year" data-wt="year">${opt('', 'Choose', a.year)}${Array.from({ length: 12 }, (_, i) => y - i).map(v => opt(v, v, a.year)).join('')}</select></div></div><div id="wt-out" aria-live="polite" style="margin-top:18px"></div></div></section>
       <section id="waiting-permits"><div class="wrap"><h2>Permits and PR cards</h2><p>For applications made inside Canada.</p><div class="fields wide4" id="w-tp"><div class="f"><label for="wt-tkey">What did you apply for?</label><select id="wt-tkey" data-wt="tkey">${opt('', 'Choose', a.tkey)}${Object.entries(SHORT).map(([k, t]) => opt(k, t, a.tkey)).join('')}</select></div>${field(Q, a, 'sent', 'wt')}</div><div id="wt-tout" aria-live="polite" style="margin-top:18px"></div></div></section>

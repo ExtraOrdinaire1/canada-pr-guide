@@ -18,6 +18,8 @@ jobs:
           node-version: 22
       - name: Scores, rules, Help pages and promises
         run: node --test tests/*.test.js
+      - name: The daily update, with broken pages and outages
+        run: python3 -m unittest discover -s tests -p '*_test.py'
       - name: Old or missing sources
         run: node tools/check_sources.mjs
       - name: A changed result needs a note in the change log

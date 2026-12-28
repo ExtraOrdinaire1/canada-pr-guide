@@ -37,7 +37,7 @@ test('Papers run out on the right day', () => {
 });
 test('Waiting: every line of IRCC’s file gives a clear answer', () => {
   for (const [k, p] of Object.entries(W.pr)) { const [y, m] = p.last.split('/').map(Number); for (let i = 0; i < 150; i++) { const d = new Date(Date.UTC(y, m - 1 + 2 - i, 1)), r = H.wait(k, d.getUTCFullYear(), d.getUTCMonth() + 1); ok(['new', 'old', 'past', 'years', 'none', 'left'].includes(r.kind), k); if (r.kind === 'left') ok(Number.isInteger(r.left) && r.left >= 0); if (i < 2) eq(r.kind, 'new'); } }
-  const w = H.permitWait('work_extension', '2026-08-01', today); eq(w.since, 148); eq(w.left, w.days - 148); ok(H.said(W.updated).endsWith('2026'));
+  const w = H.permitWait('work_extension', '2026-08-01', today); eq(w.since, 148); eq(w.left, w.days - 148); assert.match(H.said(W.updated), /^\d+ [A-Z][a-z]+ 20\d\d$/);
 });
 
 test('Every job has duties, and the match looks for most of them', () => {

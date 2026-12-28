@@ -1,4 +1,5 @@
 // The results of ten made-up people are written down in golden.json. Any change in a score or verdict fails here first.
+process.env.LIVE_FILE = require('node:path').join(__dirname, 'live-frozen.js'); // draws and scores of 27 December 2026, so that a new round never changes a test
 const test = require('node:test'), assert = require('node:assert/strict');
 const golden = require('./golden.json'), LOG = require('../js/data-log.js'), { results } = require('./results.js'), { people, today } = require('./people.js');
 const K = require('../js/check.js'), C = require('../js/calc.js'), now = results();

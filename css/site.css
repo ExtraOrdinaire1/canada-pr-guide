@@ -130,6 +130,10 @@ section + section { border-top: 1px solid var(--line); }
 .when { list-style: none; padding: 0; margin: 0; }
 .when li { display: grid; grid-template-columns: 112px 1fr; gap: 14px; padding: 11px 0; border-top: 1px solid var(--line); margin: 0; line-height: 1.45; }
 .when b { font-variant-numeric: tabular-nums; }
+.nw .tag { margin-right: 4px; }
+.nw li > span { max-width: 88ch; }
+.tag.moved { white-space: normal; }
+.nw a + a { margin-left: 10px; }
 .note { background: var(--warn-bg); color: var(--warn-ink); padding: 13px 17px; border-radius: 6px; margin: 0 0 20px; max-width: none; }
 .note a { color: inherit; }
 .say { background: var(--lake-bg); padding: 20px 22px; border-radius: 8px; margin: 0 0 24px; }

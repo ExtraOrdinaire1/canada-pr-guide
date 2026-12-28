@@ -1,5 +1,6 @@
 // Plain-language help: terms, common questions, times, costs and what employers must do. Checked 26 December 2026.
 const LEARN = (() => {
+  const NW = typeof NOW !== 'undefined' ? NOW : require('./live.js'); // numbers read every day by tools/update.py
   const CA = 'https://www.canada.ca/en/immigration-refugees-citizenship/';
 
   // key: [short name, full name, plain meaning, words on the page that should open it]
@@ -34,15 +35,15 @@ const LEARN = (() => {
     gta: ['GTA', 'Greater Toronto Area', 'Toronto, Durham, Halton, Peel and York.', ['GTA']],
   };
 
-  // How long IRCC says each application takes, updated 7 December 2026: [name, months, people waiting].
-  const times = [
-    ['Canadian Experience Class', 6, 44000], ['Provincial nominee, through Express Entry', 7, 14300], ['Federal Skilled Worker', 9, 53900], ['Quebec skilled worker', 11, 21000],
-    ['Provincial nominee, not through Express Entry', 13, 88800], ['Spouse outside Canada, outside Quebec', 18, 65200], ['Atlantic Immigration Program', 25, 10700], ['Spouse in Canada, outside Quebec', 27, 54500],
-  ];
-  const ircc = { base: [13, 13], ee: [7, 7], both: [7, 13], qc: [11, 11] };
-  const irccId = { aip: [25, 25] };
+  // How long IRCC says each application takes: [name, months, people waiting], shortest first.
+  const I = NW.ircc, times = [['Canadian Experience Class', 'cec'], ['Provincial nominee, through Express Entry', 'pnp-ee'], ['Federal Skilled Worker', 'fsw'], ['Quebec skilled worker', 'qsw'], ['Provincial nominee, not through Express Entry', 'pnp-base'], ['Spouse outside Canada, outside Quebec', 'spousal-abroad-roc'], ['Atlantic Immigration Program', 'aip'], ['Spouse in Canada, outside Quebec', 'spousal-canada-roc']]
+    .map(([t, k]) => [t, I.m(k), I.n(k)]).sort((a, b) => a[1] - b[1]);
+  const two = (...k) => { const m = k.map(I.m).sort((a, b) => a - b); return [m[0], m[m.length - 1]]; }; // shortest and longest, in months
+  const ircc = { base: two('pnp-base'), ee: two('pnp-ee'), both: two('pnp-ee', 'pnp-base'), qc: two('qsw') };
+  const irccId = { aip: two('aip'), spouse: two('spousal-abroad-roc', 'spousal-canada-roc'), cec: two('cec'), fsw: two('fsw'), french: two('cec', 'fsw') };
   // Province decision times that are published, in months.
-  const decide = { SK: [1.5, 'about 6 weeks'], BC: [3, 'about 3 months'] };
+  const skw = NW.sk.weeks['Employer Position Assessments'] + NW.sk.weeks['Employment Offer']; // first the job, then the person
+  const decide = { SK: [Math.round(skw / 4.35 * 10) / 10, `about ${skw} weeks`], BC: [3, 'about 3 months'] };
 
   // Provincial fees in dollars: [low, high].
   const fee = g => {
@@ -99,7 +100,7 @@ const LEARN = (() => {
     ['Is a nomination the same as PR?', 'No. The province recommends you, and then the federal government (IRCC) checks your health, police record and papers. IRCC makes the final decision.', null],
     ['Do I need a job offer?', 'For most provincial programs, yes. The main exceptions are Express Entry, and Manitoba’s stream for people with a tie there. From August to December 2026 Manitoba used that stream only for people it had recruited itself. Saskatchewan has two programs without an offer, but no draws are scheduled for them.', null],
     ['Can I apply to more than one province?', 'You can often register interest in more than one, but you must honestly plan to live in the province you choose. Some provinces refuse people who already have an application or nomination elsewhere, so read the rules before you send a second full application.', null],
-    ['Which is faster, Express Entry or a regular nomination?', 'Express Entry. IRCC takes about 7 months for nominees who use it and about 13 months for those who do not.', ['IRCC processing times', CA + 'services/application/check-processing-times.html']],
+    ['Which is faster, Express Entry or a regular nomination?', `Express Entry. IRCC takes about ${I.m('pnp-ee')} months for nominees who use it and about ${I.m('pnp-base')} months for those who do not.`, ['IRCC processing times', CA + 'services/application/check-processing-times.html']],
     ['Can I keep working while I wait?', 'Often, yes. After IRCC confirms it received your PR application, you may be able to get a bridging open work permit. Your nomination must not restrict which employer you work for. If it does, ask the province for a work permit support letter.', ['Bridging open work permit', CA + 'services/work-canada/pr-work-permits/bridging.html']],
     ['What if my work permit ends soon?', 'Apply to extend it before it ends, so you can usually stay and keep working while you wait. A profile in Express Entry or a provincial pool does not extend your permit. Enter your date on the My permit page to see which programs still fit.'],
     ['A program wants 6 or 12 months of work there first. Do I still have time?', 'Count back from the day your permit ends. A 12-month rule is out of reach once you have less than 12 months left. For a 6-month rule you must start at least 6 months before the end, and earlier, because the province still needs time to pick you and decide. The My permit page works out these dates for you.', ['Extend a work permit', CA + 'services/work-canada/permit/temporary/extend/apply.html']],
@@ -140,23 +141,16 @@ Thank you for your time,
     'nb-exp': NBS, 'nb-grad': NBS, 'nb-prio': NBS, 'nb-ee': { gap: 56, max: 92, n: 7, first: '02-02' }, 'nb-fr': { gap: 52, max: 87, n: 7, first: '02-02' },
     NL: { gap: 8, max: 30, n: 30, first: '03-06' }, NS: { gap: 30, max: 31, n: 11 }, NT: { gap: 62, max: 92, n: 5, first: '01-20' }, PE: { gap: 28, max: 35, n: 14, first: '01-15' },
     MB: { gap: 14, max: 28, n: 25 }, ON: { n: 1 }, SK: { gap: 0, before: 28, decide: 14 }, aip: { gap: 33, max: 50, n: 6 },
-    cec: { gap: 14, max: 55, n: 19 }, french: { gap: 21, max: 58, n: 14 },
+    cec: NW.pace('CEC'), french: NW.pace('French'),
   };
-  // LMIA averages in business days for November 2026, and the advertising that comes first, in calendar days.
-  const lmia = { high: 108, low: 80, pr: 188, talent: 9, farm: 19, season: 13, ads: [14, 56] };
-  // Low-wage LMIA applications are not processed in cities at 6% unemployment or more. Service Canada posts new city rates every 3 months, next on 8 January 2027.
-  // line = the hourly pay that separates low-wage from high-wage, since 17 July 2026. Both pages read on 27 December 2026.
+  for (const id of ['ab-opp', 'ab-rural', 'ab-tour', 'ab-health', 'ab-ee', 'ab-tech']) pace[id].decide = NW.ab.decide(id) || pace[id].decide;
+  // LMIA averages in business days for one month, and the advertising that comes first, in calendar days.
+  const lmia = { ...NW.lmia, ads: [14, 56] };
+  // Low-wage LMIA applications are not processed in cities at 6% unemployment or more. Service Canada posts new city rates every 3 months.
+  // line = the hourly pay that separates low-wage from high-wage. Both come from the daily numbers.
   const EW = 'https://www.canada.ca/en/employment-social-development/services/foreign-workers/';
   const lowWage = {
-    until: '2027-01-07', limit: 6, src: EW + 'refusal.html', lineSrc: EW + 'median-wage.html',
-    line: { NL: 33.6, PE: 31.2, NS: 31.96, NB: 31.73, QC: 36, ON: 36.92, MB: 31.33, SK: 34.62, AB: 37.5, BC: 38.4, YT: 45.6, NT: 48, NU: 45 },
-    city: {
-      NL: { 'St. John’s': 6.4 }, NS: { Halifax: 6.1 }, NB: { Moncton: 8.1, 'Saint John': 5.5, Fredericton: 6.2 },
-      QC: { Saguenay: 3.7, 'Quebec City': 4.3, Sherbrooke: 4.2, 'Trois-Rivières': 5.7, Drummondville: 3.8, Montreal: 7.2, Gatineau: 7.9 },
-      ON: { Ottawa: 7.9, Kingston: 6.3, 'Belleville–Quinte West': 6.4, Peterborough: 6.3, Oshawa: 9.8, Toronto: 7.5, Hamilton: 7.4, 'St. Catharines–Niagara': 6.5, 'Kitchener–Cambridge–Waterloo': 7.6, Brantford: 6.3, Guelph: 7.5, London: 9.1, Windsor: 7.9, Barrie: 6.2, 'Greater Sudbury': 6.2, 'Thunder Bay': 4.6 },
-      MB: { Winnipeg: 5.9 }, SK: { Regina: 6.7, Saskatoon: 6.5 }, AB: { Lethbridge: 6, Calgary: 6.4, 'Red Deer': 6.9, Edmonton: 7.6 },
-      BC: { Kelowna: 8.6, Kamloops: 3.6, Chilliwack: 5.6, 'Abbotsford–Mission': 7.6, Vancouver: 7, Victoria: 5.8, Nanaimo: 6.6 },
-    },
+    until: NW.city.until, limit: 6, src: EW + 'refusal.html', lineSrc: EW + 'median-wage.html', line: NW.line.pay, city: NW.city.rate,
   };
 
   // What each province says about time left on your permit: [province, rule, source, official page read].
@@ -170,8 +164,8 @@ Thank you for your time,
     ['ON', 'You need valid status if you are in Canada. Maintained status is accepted.', 'https://www.ontario.ca/page/ontario-workforce-priority-stream', 1],
     ['NB', 'You are responsible for keeping your permission to work at all times.', 'https://www.gnb.ca/en/topic/family-home-community/immigration/provincial-nominee-program.html', 1],
     ['NT', 'You need a valid work permit to enter the draw.', 'https://www.immigratenwt.ca/skilled-worker', 1],
-    ['MB', 'Workers who already hold a Manitoba support letter from 2024 or 2025 can apply for an open permit of up to 2 years, until 31 December 2027.', CA + 'services/work-canada/special-instructions/support-letter.html', 1],
-    ['QC', 'Since 13 May 2026 it puts workers whose permits have ended or will end soon first in line.', 'https://www.quebec.ca/en/immigration/permanent/skilled-workers/skilled-worker-selection-program/applying', 1],
+    ['MB', 'Workers who got a Manitoba support letter in 2024 or 2025 can ask for a new one when their permit ends within 60 days, on a portal open since 21 December 2026. With it they can apply for an open permit of up to 2 years, until 31 December 2027. New people cannot join.', CA + 'services/work-canada/special-instructions/support-letter.html', 1],
+    ['QC', 'Since 13 May 2026 it puts workers whose permits have ended or will end soon first in line. If it has invited you and your permit names your Quebec employer, IRCC can give you up to 12 more months.', 'https://www.quebec.ca/en/immigration/permanent/skilled-workers/skilled-worker-selection-program/applying', 1],
   ];
   // Does work done in another province count? hi = TEER 0-3, lo = TEER 4-5. Each answer is [yes | part | no | bar, why], where bar means the stream is closed to that person, or split by permit.
   // For someone who studied and worked elsewhere. Read from the pages linked on 26 December 2026; official = the government's own page.
@@ -181,7 +175,7 @@ Thank you for your time,
     { id: 'aip', name: 'Atlantic Immigration Program', where: 'NB, NS, PEI and NL', src: IM + 'atlantic-immigration/how-to-immigrate/work-experience.html', official: 1,
       hi: all(['yes', '1 year (1,560 hours) of paid work in the last 5 years, in any province. You need an offer from a designated Atlantic employer, and the province must choose you.']), lo: all(['part', 'TEER 4 work counts for a TEER 4 offer. TEER 5 jobs are not accepted.']) },
     { id: 'cec', name: 'Express Entry: Canadian Experience Class', where: 'Any province except Quebec', src: IM + 'express-entry/who-can-apply/canadian-experience-class.html', official: 1,
-      hi: all(['yes', '1 year of skilled work in any province in the last 3 years. No move and no job offer needed, but your score must reach the cut-off. The last one was 550.']), lo: all(['bar', 'Only TEER 0–3 work counts.']) },
+      hi: all(['yes', '1 year of skilled work in any province in the last 3 years. No move and no job offer needed, but your score must reach the cut-off. The last one was ' + NW.cut('CEC') + '.']), lo: all(['bar', 'Only TEER 0–3 work counts.']) },
     { id: 'rcip', name: 'Rural Community Immigration Program', where: '14 communities, 5 of them in Ontario', src: IM + 'rural-franco-pilots/rural-immigration-program/eligibility/work-experience.html', official: 1,
       hi: all(['yes', '1 year of related work in the last 3 years, in any province. You need an offer from a designated employer in the community.']), lo: all(['yes', '1 year of related work in the last 3 years, in any province. For a TEER 5 offer it must be the same job code.']) },
     { id: 'ns-sw', name: 'Skilled Worker', where: 'Nova Scotia', src: 'https://liveinnovascotia.com/skilled-worker', official: 1,
@@ -235,8 +229,11 @@ Thank you for your time,
   const W = CA + 'services/work-canada/';
   const keep = [
     ['Apply for your post-graduation permit', 'You have 180 days after your school confirms that you finished. Apply before your study permit ends if you can, so you may work while you wait.', ['study'], [['Post-graduation permit', CA + 'services/study-canada/work/after-graduation/eligibility.html']]],
-    ['Send your next permit application before the last day', 'If IRCC gets your application to extend or change your work permit before it ends, you can stay and keep working under the same conditions until it decides. IRCC says to apply at least 30 days early. In-Canada extensions took about 118 days in December 2026.', ['work', 'pgwp', 'open'], [['How to extend', W + 'permit/temporary/extend/apply.html']]],
+    ['Send your next permit application before the last day', 'If IRCC gets your application to extend or change your work permit before it ends, you can stay and keep working under the same conditions until it decides. IRCC says to apply at least 30 days early. In-Canada extensions took about ' + I.temp('work_extension') + ' days on ' + I.permits + '.', ['work', 'pgwp', 'open'], [['How to extend', W + 'permit/temporary/extend/apply.html']]],
     ['Use the two-week rule if the LMIA is late', 'If your employer has sent a complete LMIA application but has no answer, you can still apply to extend when your permit has 2 weeks or less left.', ['work', 'pgwp', 'open'], [['How to extend', W + 'permit/temporary/extend/apply.html']]],
+    // A fifth value names the only province where it applies.
+    ['Quebec: up to 12 more months with the same employer', 'For workers whose permit names their Quebec employer. Quebec must have invited you under its Skilled Worker Selection Program, and you must have sent it your application for permanent selection (DSP). Your permit must still be valid, or have ended while you waited for an extension you asked for in time, or have ended on or after 13 March 2026. IRCC aims to answer in 30 days. Your spouse or partner in the same application can ask for an open permit. Open until 31 December 2027.', ['work'], [['IRCC notice of 23 December 2026', CA + 'news/notices/canada-extends-temporary-measure-support-workers-employers-quebec.html'], ['All conditions', CA + 'corporate/publications-manuals/operational-bulletins-manuals/temporary-residents/foreign-workers/public-policy-prospective-pr-quebec.html']], 'QC'],
+    ['Manitoba: a new support letter', 'Only for people who got a Manitoba support letter in 2024 or 2025 and a work permit with it. If that permit has ended, or ends within 60 days, you can ask Manitoba for a new letter on its portal, open since 21 December 2026. You need a full-time job there, an active expression of interest, and no nomination yet. With the letter you ask IRCC for an open permit for Manitoba.', ['work', 'open'], [['Manitoba’s notice', 'https://immigratemanitoba.com/2026/12/manitoba-workforce-transition-bridge-temporary-public-policy-support-letter-application-portal-now-open/']], 'MB'],
     ['Nominee work permit', 'Once a province nominates you, it can give you a support letter for a permit tied to your employer. No LMIA is needed.', ['work', 'pgwp', 'open', 'study'], [['IRCC bulletin 699', CA + 'corporate/publications-manuals/operational-bulletins-manuals/bulletins-2026/699.html']]],
     ['Bridging open work permit', 'After you send your PR application as a nominee, you can ask for an open permit. Until 31 December 2027 you do not have to wait for IRCC’s receipt letter. The email that confirms you applied, plus proof you paid, is enough.', ['work', 'pgwp', 'open', 'study'], [['Bridging permit', W + 'pr-work-permits/bridging.html'], ['IRCC bulletin 699', CA + 'corporate/publications-manuals/operational-bulletins-manuals/bulletins-2026/699.html']]],
     ['Atlantic program work permit', 'With an offer from a designated employer and a referral letter from the province, you can get a 2-year permit for that employer. Your spouse can ask for an open permit.', ['work', 'pgwp', 'open', 'study'], [['Atlantic work permit', CA + 'services/immigrate-canada/atlantic-immigration/how-to-immigrate/temporary-work-permit.html']]],
