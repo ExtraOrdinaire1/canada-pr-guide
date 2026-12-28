@@ -4,7 +4,7 @@ const LOG = [
   { id: 5, date: '2026-12-27', score: true, title: 'News every morning, and numbers that update by themselves', items: [
     'New page: news and draws from 25 official pages, for Canada and each province.',
     'Express Entry scores, provincial draws, spaces left in Alberta and Saskatchewan, intake dates, waiting times and LMIA city rates now come straight from the official pages, every morning.',
-    'About 160 official rules pages are compared with the day we read them. If one changes, every guide, score or answer that relies on it shows a warning until a person has read it.',
+    'About 160 official rules pages are compared with the day we read them. If one changes, every guide, score or answer that relies on it shows a warning until the change has been read and a person has approved the correction.',
     'New: how some workers in Quebec can get up to 12 more months, how Manitoba renews its support letters, and taking a course while you work.',
     'New in the list of ways to get PR: the pilot for French-speaking students, which opens for PR in winter 2027, and the Hong Kong pathways, closed since 31 August 2026.',
     'Rural and French-speaking community programs: long-haul truck drivers do not qualify. In the rural program you also need valid status until you become a permanent resident.',

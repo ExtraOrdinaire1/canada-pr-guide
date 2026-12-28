@@ -29,14 +29,18 @@ Every morning GitHub runs `tools/update.py` (`.github/workflows/update.yml`, fre
 2. **Numbers.** It copies Express Entry rounds and scores, provincial draws, spaces left in Alberta and Saskatchewan, intake dates, LMIA city rates and pay lines, and waiting times. Points estimates, program statuses, province facts and dates follow by themselves.
 3. **Rules.** It compares about 160 official rules pages, sentence by sentence, with the day a person last read them. If one changed, every guide, score or answer that relies on it shows a warning.
 
-**It never rewrites a rule.** A program can copy a number, but it cannot judge what a new rule means for someone's status. A person has to read the page first.
+**It never rewrites a rule.** A program can copy a number, but it cannot judge what a new rule means for someone's status. The page has to be read, and a person has to approve the correction.
 
 Then the whole site is tested. If a test fails, nothing is published and GitHub emails the owner. If a source does not answer, yesterday's numbers stay and the News page names the source.
 
-**When a page changed:** `tools/state/changes.md` lists the pages and their first new sentences. Read each page, correct the guide (`js/data-guides.js`) and the rule (`js/check.js`), and add an entry to `js/data-log.js`. Then remove the warning and push:
+**When a page changed,** work in a separate draft folder, about once a week. Nothing reaches the website before the owner has approved the draft:
 
-    python tools/update.py --read <address of the page>
-    python tools/update.py
+    python tools/weekly.py start              makes the draft folder, and lists every changed page with its old and new sentences
+    python tools/weekly.py read <address>     this page was read, and the draft is right about it
+    python tools/weekly.py check              builds the draft and runs every test
+    python tools/weekly.py publish            after the owner said yes: tests again, publishes, and removes the warnings
+
+In the draft, correct the guide (`js/data-guides.js`) and the rule (`js/check.js`), add an entry to `js/data-log.js`, and commit. `publish` stops if a page changed again since it was read, if a test fails, or if the draft holds a name or folder of your computer.
 
 The robot saves its work in this repository every morning, so run `git pull` before you change anything.
 
@@ -60,6 +64,7 @@ Download the repository and open `index.html` in a browser. There is nothing to 
 | `js/data-live.js`, `js/data-news.js`, `js/data-waits.js`, `tools/state/` | Scores, draws, news and waiting times, written every morning by `tools/update.py`. Do not edit by hand |
 | `js/live.js` | Turns those numbers into scores, sentences and dates for the whole site |
 | `tools/sources.py`, `tools/watch.py` | How each official page is read, and how a changed rules page is noticed |
+| `tools/weekly.py` | The weekly reading: old and new sentences side by side, a draft, and publishing it after approval |
 | `js/data-ircc.js`, `js/data-noc.js`, `js/data-hiring.js`, `js/more/` | Government data, made by the scripts in `tools/` |
 | `js/ask.js` | Every question the site asks, when it is asked, and what counts as a mistake |
 | `js/check.js` | The rules of 55 programs, compared one by one with the answers |

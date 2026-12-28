@@ -40,6 +40,11 @@ lines, slots = {}, threading.Lock()                   # at most 3 requests at on
 SAVED = os.environ.get('UPDATE_PAGES')                 # to rehearse: a folder with saved pages. UPDATE_TODAY=2027-01-08 sets another day
 
 
+def day():
+    """Today in Toronto, or the day of a rehearsal."""
+    return os.environ.get('UPDATE_TODAY') or (datetime.now(timezone.utc) - timedelta(hours=5)).date().isoformat()
+
+
 def get(url):
     """The bytes of a page, or None. curl handles compression and slow sites the same way on every computer."""
     copy = Path(SAVED) / hashlib.sha1(url.encode()).hexdigest()[:16] if SAVED else None
@@ -58,6 +63,8 @@ ready = {}                                             # pages already here, Non
 def warm(urls):
     """Fetches many pages at once: 3 connections for each site, 6 for canada.ca, as one browser would. fetch() tries again what fails."""
     sites = {}
+    if SAVED:
+        return
     for u in dict.fromkeys(urls):
         sites.setdefault(urlparse(u).netloc, []).append(u)
     wide = lambda site: 6 if site == 'www.canada.ca' else 3
@@ -172,24 +179,24 @@ def read_source(src, today):
 
 
 def main(args):
-    today, start = os.environ.get('UPDATE_TODAY') or (datetime.now(timezone.utc) - timedelta(hours=5)).date().isoformat(), time.time()
+    sys.stdout.reconfigure(encoding='utf-8') if hasattr(sys.stdout, 'reconfigure') else None
+    today, start = day(), time.time()
     old, news = load(LIVE, {}), load(NEWS, {'run': '', 'read': {}, 'changed': {}, 'sources': {}, 'items': []})
 
     if args[:1] == ['--read']:
         names = args[1:]
-        known = {i for p in watch.wanted() for i in [p['url'], *p['ids']]}
+        pages = watch.wanted()
+        known = {i for p in pages for i in [p['url'], *p['ids']]}
         if not names or not set(names) <= known:
             sys.exit('Write addresses or names of guides after --read. Now waiting:' + (''.join(f'\n  {u} ({", ".join(v[1])})' for u, v in news.get('pages', {}).items()) or ' none'))
         news['read'].update({n: today for n in names})
         save(NEWS, 'NEWS', NOTE_NEWS, news, LONG)
+        watch.forget({p['url'] for p in pages if {p['url'], *p['ids']} & set(names)})
         print(f'Noted: read on {today}. The next update removes the warning.')
         return 0
 
-    pages = watch.wanted()
-    for p in pages:                                   # a page counts as read on the latest day given for it, or for any guide that uses it
-        p['read'] = max([p['read']] + [news['read'].get(i, '') for i in [p['url'], *p['ids']]])
-    if not SAVED:
-        warm([p['url'] for p in pages] + [u.lstrip('?') for s in S.SOURCES for u in s[4](today)])
+    pages = watch.last_read(watch.wanted(), news)
+    warm([p['url'] for p in pages] + [u.lstrip('?') for s in S.SOURCES for u in s[4](today)])
     with ThreadPoolExecutor(24) as ex:
         jobs = {s[0]: ex.submit(read_source, s, today) for s in S.SOURCES}
         raw = dict(zip([p['url'] for p in pages], ex.map(lambda p: get(p['url']), pages)))

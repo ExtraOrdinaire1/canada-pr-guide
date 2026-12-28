@@ -32,6 +32,13 @@ def wanted():
     return json.loads(p.stdout.decode('utf-8'))
 
 
+def last_read(pages, news):
+    """A page counts as read on the latest day given for it, or for any guide that uses it."""
+    for p in pages:
+        p['read'] = max([p['read']] + [news.get('read', {}).get(i, '') for i in [p['url'], *p['ids']]])
+    return pages
+
+
 def sentences(raw, drop=''):
     """{fingerprint: sentence}. Dates of the page itself are left out, because they change without a new rule."""
     if raw[:5] == b'%PDF-':
@@ -107,10 +114,19 @@ def flag(flags, p, day):
             flags[i] = [day, p['url']]
 
 
-def save(state, report, today):
+def write(state):
     STATE.parent.mkdir(exist_ok=True)
     rows = [f'{json.dumps(u, ensure_ascii=False)}:{json.dumps(state[u], separators=(",", ":"))}' for u in sorted(state)]
     STATE.write_text('{\n' + ',\n'.join(rows) + '\n}\n', encoding='utf-8', newline='\n')
+
+
+def forget(urls):
+    """A person has read these pages: the next run takes what they say then as the version that was read."""
+    write({u: v for u, v in load().items() if u not in urls})
+
+
+def save(state, report, today):
+    write(state)
     text = ['# Rule pages to read', '', 'Made by `tools/update.py`. Read each page, correct the guide if a rule changed, then run `python tools/update.py --read <address>`. A name in brackets works too, and stands for all pages of that guide.', '']
     if not report:
         text.append('Nothing to read. No official page changed since a person last read it.')

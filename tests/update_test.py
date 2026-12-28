@@ -307,6 +307,23 @@ class WholeRun(unittest.TestCase):
         finally:
             S.SOURCES[:] = saved
 
+    def test_a_page_read_on_the_day_it_changed(self):
+        url, saved = 'https://www.example.ca/rules', S.SOURCES[:]
+        ns = main(table(['Month', 'Selected'], [['November 2026', '628'], ['December 2026', '900']])).encode()
+        page = lambda extra='': main(Pages.TEXT + extra).encode()
+        W.wanted = lambda: [{'url': url, 'ids': ['mb-over'], 'read': '2026-01-01'}]
+        answer = lambda extra='': lambda u: ns if 'eoi-selection' in u else page(extra)
+        try:
+            S.SOURCES[:] = [s for s in saved if s[0] == 'ns-counts']
+            self.run_with(answer())
+            self.run_with(lambda u: None, '--read', url)                                        # read the new version before the robot noticed it
+            self.run_with(answer('<p>You now need 24 months of work.</p>'))
+            self.assertEqual(U.load(U.NEWS, {})['pages'], {})
+            self.run_with(answer('<p>You now need 36 months of work.</p>'))                     # the next change is noticed again
+            self.assertEqual(list(U.load(U.NEWS, {})['pages']), [url])
+        finally:
+            S.SOURCES[:] = saved
+
     def test_read_takes_only_known_names(self):
         with self.assertRaises(SystemExit):
             self.run_with(lambda u: None, '--read', 'no-such-guide')
