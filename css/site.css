@@ -133,7 +133,7 @@ section + section { border-top: 1px solid var(--line); }
 .nw .tag { margin-right: 4px; }
 .nw li > span { max-width: 88ch; }
 .tag.moved { white-space: normal; }
-.nw a + a { margin-left: 10px; }
+.nw a:not(:last-child) { margin-right: 10px; }
 .note { background: var(--warn-bg); color: var(--warn-ink); padding: 13px 17px; border-radius: 6px; margin: 0 0 20px; max-width: none; }
 .note a { color: inherit; }
 .say { background: var(--lake-bg); padding: 20px 22px; border-radius: 8px; margin: 0 0 24px; }
