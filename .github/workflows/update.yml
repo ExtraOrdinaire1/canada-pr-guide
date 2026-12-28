@@ -44,9 +44,17 @@ jobs:
           git pull --rebase origin main
           git push origin HEAD:main
           echo 'new=1' >> "$GITHUB_OUTPUT"
-      # GitHub does not publish commits made by a workflow until it is asked to.
+      # GitHub's guide says that a commit made by a workflow is not published by itself, but in practice it is.
+      # So wait a moment, and ask only if nothing has started. A second request would show up as a cancelled run.
       - name: Publish
         if: steps.save.outputs.new
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+        run: |
+          sha=$(git rev-parse HEAD)
+          for i in 1 2 3 4 5 6; do
+            sleep 10
+            latest=$(gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest" --jq .commit || true)
+            if [ "$latest" = "$sha" ]; then echo 'GitHub is already publishing it.'; exit 0; fi
+          done
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
