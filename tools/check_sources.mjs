@@ -10,9 +10,12 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), need = createR
 const RULES = js('data-rules'), GUIDES = js('data-guides'), LEARN = js('data-learn'), WAITS = js('data-waits'), HIRING = js('data-hiring'), CHECK = js('check'), NEWS = js('data-news');
 const now = Date.now(), days = d => Math.floor((now - Date.parse(d)) / 864e5), warn = [], bad = [], CI = !!process.env.GITHUB_ACTIONS;
 
-if (days(RULES.read) > 90) warn.push(`The rules were last read ${days(RULES.read)} days ago, on ${RULES.checked}.`);
+if (days(RULES.read) > 90 && days(NEWS.run) > 7) warn.push(`The rules were last read ${days(RULES.read)} days ago, on ${RULES.checked}, and the daily program does not compare them any more.`);
+// Prince Edward Island and Yukon block programs, so nothing tells us when their rules change.
+const hand = GUIDES.list.filter(g => RULES.prov[g.prov] && RULES.prov[g.prov].src !== 'official' && !['closed', 'paused'].includes(g.status)).map(g => g.read).sort()[0];
+if (hand && days(hand) > 45) warn.push(`The guides of Prince Edward Island and Yukon were last read ${days(hand)} days ago. Their sites block programs, so read their news and consultant pages again (see RULES.sources in js/data-rules.js).`);
 for (const g of GUIDES.list) {
-  if (days(g.read) > 90) warn.push(`Guide ${g.id} was last read ${days(g.read)} days ago.`);
+  if (days(g.read) > 90 && days(NEWS.run) > 7) warn.push(`Guide ${g.id} was last read ${days(g.read)} days ago.`);
   if (!g.links.length) bad.push(`Guide ${g.id} has no source.`);
   if (new URL(g.links[0][1]).pathname === '/') warn.push(`Guide ${g.id} points to a home page, not to its own rules.`);
 }
