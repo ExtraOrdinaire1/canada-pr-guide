@@ -37,8 +37,8 @@ const NEWS = {
 "ns-counts":{"name":"Nova Scotia selections","k":"NS","u":"https://liveinnovascotia.com/eoi-selection","ok":"2026-12-29"},
 "nl-draws":{"name":"Newfoundland and Labrador invitations","k":"NL","u":"https://www.gov.nl.ca/immigration/invitations-to-apply-updates/","ok":"2026-12-29"},
 "nl-news":{"name":"Newfoundland and Labrador releases","k":"NL","u":"https://www.gov.nl.ca/releases/","ok":"2026-12-29"},
-"nt-draws":{"name":"Northwest Territories draws","k":"NT","u":"https://www.immigratenwt.ca/expression-interest","ok":"2026-12-29"},
-"nt-news":{"name":"Northwest Territories news","k":"NT","u":"https://www.immigratenwt.ca/newsroom","ok":"2026-12-29"},
+"nt-draws":{"name":"Northwest Territories draws","k":"NT","u":"https://www.immigratenwt.ca/expression-interest","ok":"2026-12-29","bad":"2026-12-29"},
+"nt-news":{"name":"Northwest Territories news","k":"NT","u":"https://www.immigratenwt.ca/newsroom","ok":"2026-12-29","bad":"2026-12-29"},
 "sk-time":{"name":"Saskatchewan processing times","k":"SK","u":"https://www.saskatchewan.ca/residents/moving-to-saskatchewan/live-in-saskatchewan/by-immigrating/saskatchewan-immigrant-nominee-program/sinp-processing-statistics","ok":"2026-12-29"},
 "qc-rounds":{"name":"Quebec invitations","k":"QC","u":"https://www.quebec.ca/en/immigration/permanent/skilled-workers/skilled-worker-selection-program/invitation","ok":"2026-12-29"}
 },
