@@ -1,6 +1,6 @@
 // Made by tools/update.py. Do not edit by hand. items: i key, d day, k place, t kind, x words, u official page, g guides, h other pages. pages: official pages that changed after a person read them. changed: the same, by guide.
 const NEWS = {
-"run":"2026-12-30",
+"run":"2026-12-31",
 "watched":157,
 "read":{},
 "changed":{
@@ -9,40 +9,43 @@ const NEWS = {
 "qc-3":["2026-12-29","https://www.quebec.ca/en/immigration/permanent/skilled-workers/skilled-worker-selection-program/requirements"],
 "qc-4":["2026-12-29","https://www.quebec.ca/en/immigration/permanent/skilled-workers/skilled-worker-selection-program/requirements"],
 "site-moving":["2026-12-29","https://www.quebec.ca/en/immigration/permanent/skilled-workers/skilled-worker-selection-program/requirements"],
-"site-permit":["2026-12-29","https://www.quebec.ca/en/immigration/permanent/skilled-workers/skilled-worker-selection-program/applying"]
+"site-permit":["2026-12-31","https://www.canada.ca/en/immigration-refugees-citizenship/services/work-canada/special-instructions/support-letter.html"]
 },
 "pages":{
 "https://www.quebec.ca/en/immigration/permanent/skilled-workers/skilled-worker-selection-program/requirements":["2026-12-29",["qc-1","qc-2","qc-3","qc-4","site-moving"]],
-"https://www.quebec.ca/en/immigration/permanent/skilled-workers/skilled-worker-selection-program/applying":["2026-12-29",["qc-1","qc-2","qc-3","site-permit"]]
+"https://www.quebec.ca/en/immigration/permanent/skilled-workers/skilled-worker-selection-program/applying":["2026-12-29",["qc-1","qc-2","qc-3","site-permit"]],
+"https://www.canada.ca/en/immigration-refugees-citizenship/services/work-canada/special-instructions/support-letter.html":["2026-12-31",["site-permit"]]
 },
 "sources":{
-"ee":{"name":"Express Entry rounds","k":"CA","u":"https://www.canada.ca/en/immigration-refugees-citizenship/corporate/mandate/policies-operational-instructions-agreements/ministerial-instructions/express-entry-rounds.html","ok":"2026-12-30"},
-"ircc-notices":{"name":"IRCC notices","k":"CA","u":"https://www.canada.ca/en/immigration-refugees-citizenship/news/notices.html","ok":"2026-12-30"},
-"ircc-news":{"name":"IRCC news releases","k":"CA","u":"https://www.canada.ca/en/immigration-refugees-citizenship/news.html","ok":"2026-12-30"},
-"ircc-officers":{"name":"IRCC instructions to officers","k":"CA","u":"https://www.canada.ca/en/immigration-refugees-citizenship/corporate/publications-manuals/operational-bulletins-manuals.html","ok":"2026-12-30"},
-"waits":{"name":"IRCC waiting times","k":"CA","u":"https://www.canada.ca/en/immigration-refugees-citizenship/services/application/check-processing-times.html","ok":"2026-12-30"},
-"lmia-city":{"name":"LMIA city rates","k":"CA","u":"https://www.canada.ca/en/employment-social-development/services/foreign-workers/refusal.html","ok":"2026-12-30"},
-"lmia-time":{"name":"LMIA processing times","k":"CA","u":"https://www.canada.ca/en/employment-social-development/services/foreign-workers/labour-market-impact-assessment-processing-times.html","ok":"2026-12-30"},
-"lmia-line":{"name":"LMIA pay lines","k":"CA","u":"https://www.canada.ca/en/employment-social-development/services/foreign-workers/median-wage.html","ok":"2026-12-30"},
-"on":{"name":"Ontario program updates","k":"ON","u":"https://www.ontario.ca/page/ontario-immigrant-nominee-program-oinp","ok":"2026-12-30"},
-"bc-news":{"name":"BC program news","k":"BC","u":"https://www.welcomebc.ca/immigrate-to-b-c/about-the-bc-provincial-nominee-program/news","ok":"2026-12-30"},
-"bc-rounds":{"name":"BC invitations","k":"BC","u":"https://www.welcomebc.ca/immigrate-to-b-c/about-the-bc-provincial-nominee-program/invitations-to-apply","ok":"2026-12-30"},
-"ab-updates":{"name":"Alberta program updates","k":"AB","u":"https://www.alberta.ca/aaip-updates","ok":"2026-12-30"},
-"ab-numbers":{"name":"Alberta spaces and draws","k":"AB","u":"https://www.alberta.ca/aaip-processing-information","ok":"2026-12-30"},
-"mb-draws":{"name":"Manitoba draws","k":"MB","u":"https://immigratemanitoba.com/draws/","ok":"2026-12-30","bad":"2026-12-30"},
-"mb-news":{"name":"Manitoba news","k":"MB","u":"https://immigratemanitoba.com/news/","ok":"2026-12-30","bad":"2026-12-30"},
-"nb-notices":{"name":"New Brunswick notices","k":"NB","u":"https://www.gnb.ca/en/topic/family-home-community/immigration/important-notices.html","ok":"2026-12-30"},
-"nb-rounds":{"name":"New Brunswick rounds","k":"NB","u":"https://www.gnb.ca/en/topic/family-home-community/immigration/invitation-selection-rounds.html","ok":"2026-12-30"},
-"ns-updates":{"name":"Nova Scotia updates","k":"NS","u":"https://liveinnovascotia.com/nova-scotia-nominee-program","ok":"2026-12-30"},
-"ns-counts":{"name":"Nova Scotia selections","k":"NS","u":"https://liveinnovascotia.com/eoi-selection","ok":"2026-12-30"},
-"nl-draws":{"name":"Newfoundland and Labrador invitations","k":"NL","u":"https://www.gov.nl.ca/immigration/invitations-to-apply-updates/","ok":"2026-12-30"},
-"nl-news":{"name":"Newfoundland and Labrador releases","k":"NL","u":"https://www.gov.nl.ca/releases/","ok":"2026-12-30"},
-"nt-draws":{"name":"Northwest Territories draws","k":"NT","u":"https://www.immigratenwt.ca/expression-interest","ok":"2026-12-30","bad":"2026-12-30"},
-"nt-news":{"name":"Northwest Territories news","k":"NT","u":"https://www.immigratenwt.ca/newsroom","ok":"2026-12-30","bad":"2026-12-30"},
-"sk-time":{"name":"Saskatchewan processing times","k":"SK","u":"https://www.saskatchewan.ca/residents/moving-to-saskatchewan/live-in-saskatchewan/by-immigrating/saskatchewan-immigrant-nominee-program/sinp-processing-statistics","ok":"2026-12-30"},
-"qc-rounds":{"name":"Quebec invitations","k":"QC","u":"https://www.quebec.ca/en/immigration/permanent/skilled-workers/skilled-worker-selection-program/invitation","ok":"2026-12-30"}
+"ee":{"name":"Express Entry rounds","k":"CA","u":"https://www.canada.ca/en/immigration-refugees-citizenship/corporate/mandate/policies-operational-instructions-agreements/ministerial-instructions/express-entry-rounds.html","ok":"2026-12-31"},
+"ircc-notices":{"name":"IRCC notices","k":"CA","u":"https://www.canada.ca/en/immigration-refugees-citizenship/news/notices.html","ok":"2026-12-31"},
+"ircc-news":{"name":"IRCC news releases","k":"CA","u":"https://www.canada.ca/en/immigration-refugees-citizenship/news.html","ok":"2026-12-31"},
+"ircc-officers":{"name":"IRCC instructions to officers","k":"CA","u":"https://www.canada.ca/en/immigration-refugees-citizenship/corporate/publications-manuals/operational-bulletins-manuals.html","ok":"2026-12-31"},
+"waits":{"name":"IRCC waiting times","k":"CA","u":"https://www.canada.ca/en/immigration-refugees-citizenship/services/application/check-processing-times.html","ok":"2026-12-31"},
+"lmia-city":{"name":"LMIA city rates","k":"CA","u":"https://www.canada.ca/en/employment-social-development/services/foreign-workers/refusal.html","ok":"2026-12-31"},
+"lmia-time":{"name":"LMIA processing times","k":"CA","u":"https://www.canada.ca/en/employment-social-development/services/foreign-workers/labour-market-impact-assessment-processing-times.html","ok":"2026-12-31"},
+"lmia-line":{"name":"LMIA pay lines","k":"CA","u":"https://www.canada.ca/en/employment-social-development/services/foreign-workers/median-wage.html","ok":"2026-12-31"},
+"on":{"name":"Ontario program updates","k":"ON","u":"https://www.ontario.ca/page/ontario-immigrant-nominee-program-oinp","ok":"2026-12-31"},
+"bc-news":{"name":"BC program news","k":"BC","u":"https://www.welcomebc.ca/immigrate-to-b-c/about-the-bc-provincial-nominee-program/news","ok":"2026-12-31"},
+"bc-rounds":{"name":"BC invitations","k":"BC","u":"https://www.welcomebc.ca/immigrate-to-b-c/about-the-bc-provincial-nominee-program/invitations-to-apply","ok":"2026-12-31"},
+"ab-updates":{"name":"Alberta program updates","k":"AB","u":"https://www.alberta.ca/aaip-updates","ok":"2026-12-31"},
+"ab-numbers":{"name":"Alberta spaces and draws","k":"AB","u":"https://www.alberta.ca/aaip-processing-information","ok":"2026-12-31"},
+"mb-draws":{"name":"Manitoba draws","k":"MB","u":"https://immigratemanitoba.com/draws/","ok":"2026-12-31"},
+"mb-news":{"name":"Manitoba news","k":"MB","u":"https://immigratemanitoba.com/news/","ok":"2026-12-31"},
+"nb-notices":{"name":"New Brunswick notices","k":"NB","u":"https://www.gnb.ca/en/topic/family-home-community/immigration/important-notices.html","ok":"2026-12-31"},
+"nb-rounds":{"name":"New Brunswick rounds","k":"NB","u":"https://www.gnb.ca/en/topic/family-home-community/immigration/invitation-selection-rounds.html","ok":"2026-12-31"},
+"ns-updates":{"name":"Nova Scotia updates","k":"NS","u":"https://liveinnovascotia.com/nova-scotia-nominee-program","ok":"2026-12-31"},
+"ns-counts":{"name":"Nova Scotia selections","k":"NS","u":"https://liveinnovascotia.com/eoi-selection","ok":"2026-12-31"},
+"nl-draws":{"name":"Newfoundland and Labrador invitations","k":"NL","u":"https://www.gov.nl.ca/immigration/invitations-to-apply-updates/","ok":"2026-12-31"},
+"nl-news":{"name":"Newfoundland and Labrador releases","k":"NL","u":"https://www.gov.nl.ca/releases/","ok":"2026-12-31"},
+"nt-draws":{"name":"Northwest Territories draws","k":"NT","u":"https://www.immigratenwt.ca/expression-interest","ok":"2026-12-31"},
+"nt-news":{"name":"Northwest Territories news","k":"NT","u":"https://www.immigratenwt.ca/newsroom","ok":"2026-12-31"},
+"sk-time":{"name":"Saskatchewan processing times","k":"SK","u":"https://www.saskatchewan.ca/residents/moving-to-saskatchewan/live-in-saskatchewan/by-immigrating/saskatchewan-immigrant-nominee-program/sinp-processing-statistics","ok":"2026-12-31"},
+"qc-rounds":{"name":"Quebec invitations","k":"QC","u":"https://www.quebec.ca/en/immigration/permanent/skilled-workers/skilled-worker-selection-program/invitation","ok":"2026-12-31"}
 },
 "items":[
+{"i":"page-ervices-work-canada-special-instructions-support-letter-html-2026-12-31","d":"2026-12-31","k":"CA","t":"page","x":"","u":"https://www.canada.ca/en/immigration-refugees-citizenship/services/work-canada/special-instructions/support-letter.html","g":[],"h":["site-permit"]},
+{"i":"mbd-287","d":"2026-12-31","k":"MB","t":"draw","x":"Manitoba invited 76 people. It had recruited all of them itself.","u":"https://immigratemanitoba.com/2026/12/expression-of-interest-draw-287/","g":["mb-sw","mb-over"]},
 {"i":"mb-new-temporary-public-policy-to-support-manitobas-workforce-strategy","d":"2026-12-30","k":"MB","t":"rule","x":"New Temporary Public Policy to Support Manitoba’s Workforce Strategy.","u":"https://immigratemanitoba.com/2026/12/new-temporary-public-policy-to-support-manitobas-workforce-strategy/"},
 {"i":"page-nt-skilled-workers-skilled-worker-selection-program-applying-2026-12-29","d":"2026-12-29","k":"CA","t":"page","x":"","u":"https://www.quebec.ca/en/immigration/permanent/skilled-workers/skilled-worker-selection-program/applying","g":["qc-1","qc-2","qc-3"],"h":["site-permit"]},
 {"i":"page-killed-workers-skilled-worker-selection-program-requirements-2026-12-29","d":"2026-12-29","k":"CA","t":"page","x":"","u":"https://www.quebec.ca/en/immigration/permanent/skilled-workers/skilled-worker-selection-program/requirements","g":["qc-1","qc-2","qc-3","qc-4"],"h":["site-moving"]},
@@ -248,8 +251,7 @@ const NEWS = {
 {"i":"ircc-canada-extends-temporary-residence-ukrainian-family-reunification-path","d":"2026-01-16","k":"CA","t":"rule","x":"Canada extends access to temporary residence for those who have applied for the Ukrainian family reunification pathway.","u":"https://www.canada.ca/en/immigration-refugees-citizenship/news/notices/canada-extends-temporary-residence-ukrainian-family-reunification-pathway.html"},
 {"i":"ircc-pausing-home-care-worker-immigration-pilots-application-intake","d":"2025-12-19","k":"CA","t":"rule","x":"Pausing Home Care Worker Immigration pilots application intake.","u":"https://www.canada.ca/en/immigration-refugees-citizenship/news/notices/pausing-home-care-worker-immigration-pilots-application-intake.html"},
 {"i":"mb-conclusion-of-the-temporary-public-policy-to-facilitate-work-permits-f","d":"2025-12-04","k":"MB","t":"rule","x":"Manitoba: Conclusion of the Temporary Public Policy to Facilitate Work Permits for Prospective Provincial Nominee Program Candidates.","u":"https://immigratemanitoba.com/2025/12/conclusion-of-the-temporary-public-policy-to-facilitate-work-permits-for-prospective-provincial-nominee-program-candidates/"},
-{"i":"ns-2025-11-28","d":"2025-11-28","k":"NS","t":"rule","x":"Nova Scotia is formalizing an expression of interest (EOI) process to remain responsive to labour market needs and support sustainable, long-term community growth.","u":"https://liveinnovascotia.com/nova-scotia-nominee-program","g":["ns-sw","ns-ee"]},
-{"i":"ircc-2026-provincial-territorial-allocations-under-international-student-ca","d":"2025-11-25","k":"CA","t":"space","x":"2026 provincial and territorial allocations under the international student cap.","u":"https://www.canada.ca/en/immigration-refugees-citizenship/news/notices/2026-provincial-territorial-allocations-under-international-student-cap.html"}
+{"i":"ns-2025-11-28","d":"2025-11-28","k":"NS","t":"rule","x":"Nova Scotia is formalizing an expression of interest (EOI) process to remain responsive to labour market needs and support sustainable, long-term community growth.","u":"https://liveinnovascotia.com/nova-scotia-nominee-program","g":["ns-sw","ns-ee"]}
 ]
 };
 if (typeof module !== 'undefined') module.exports = NEWS;
